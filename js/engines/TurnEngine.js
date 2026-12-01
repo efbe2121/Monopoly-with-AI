@@ -149,13 +149,15 @@ export class TurnEngine {
         this.ui.renderRollOffScreen?.();
 
         const getEntry = (id) => stateSnapshot.turnOrderRollState?.entries.find(e => e.playerId === id);
+        const latestScores = new Map();
+        let toRoll = [...players];
+        let isReroll = false;
 
-        const resolveGroup = async (groupPlayers, isReroll = false) => {
-            if (this.state !== stateSnapshot) return groupPlayers;
-            const scores = new Map();
+        while (toRoll.length > 0) {
+            if (this.state !== stateSnapshot) return;
 
-            for (const p of groupPlayers) {
-                if (this.state !== stateSnapshot) return groupPlayers;
+            for (const p of toRoll) {
+                if (this.state !== stateSnapshot) return;
                 const entry = getEntry(p.id);
                 if (entry) {
                     entry.status = 'rolling';
@@ -172,10 +174,11 @@ export class TurnEngine {
                 this.ui.renderBoardCenter?.();
 
                 await this.sleep(450);
-                if (this.state !== stateSnapshot) return groupPlayers;
+                if (this.state !== stateSnapshot) return;
 
                 const { d1, d2, total } = this.rollTwoDice();
                 stateSnapshot.dice = [d1, d2];
+                latestScores.set(p.id, total);
                 if (entry) {
                     entry.d1 = d1;
                     entry.d2 = d2;
@@ -193,43 +196,46 @@ export class TurnEngine {
                 this.ui.renderRollOffScreen?.();
                 this.ui.renderBoardCenter?.();
 
-                if (!scores.has(total)) scores.set(total, []);
-                scores.get(total).push(p);
-
                 await this.sleep(360);
             }
 
-            const sortedTotals = Array.from(scores.keys()).sort((a, b) => b - a);
-            const resolved = [];
-
-            for (const score of sortedTotals) {
-                if (this.state !== stateSnapshot) return groupPlayers;
-                const bucket = scores.get(score);
-                if (bucket.length === 1) {
-                    resolved.push(bucket[0]);
-                } else {
-                    for (const tiedPlayer of bucket) {
-                        const entry = getEntry(tiedPlayer.id);
-                        if (entry) entry.status = 'tied';
-                    }
-                    const tiedNames = bucket.map(tp => tp.name).join(' & ');
-                    stateSnapshot.turnOrderRollState.headline = `⚡ Tie at ${score}! Re-rolling ${tiedNames}...`;
-                    this.sound.playAlert();
-                    this.ui.addFeedMessage('Tie Detected!', 'text-amber-300', '⚡', `${tiedNames} tied at ${score} — re-rolling to break the tie!`);
-                    this.ui.renderRollOffScreen?.();
-                    this.ui.renderBoardCenter?.();
-                    await this.sleep(720);
-
-                    const subResolved = await resolveGroup(bucket, true);
-                    resolved.push(...subResolved);
-                }
+            // Group ALL players globally by their latest dice total so re-rolls can beat or tie higher rolls
+            const globalBuckets = new Map();
+            for (const p of players) {
+                const score = latestScores.get(p.id);
+                if (!globalBuckets.has(score)) globalBuckets.set(score, []);
+                globalBuckets.get(score).push(p);
             }
 
-            return resolved;
-        };
+            const tiedBuckets = Array.from(globalBuckets.entries())
+                .filter(([, bucket]) => bucket.length > 1)
+                .sort((a, b) => b[0] - a[0]);
 
-        const orderedPlayers = await resolveGroup(players, false);
+            if (tiedBuckets.length === 0) break;
+
+            toRoll = [];
+            const tieAnnouncements = [];
+            for (const [score, bucket] of tiedBuckets) {
+                for (const tiedPlayer of bucket) {
+                    const entry = getEntry(tiedPlayer.id);
+                    if (entry) entry.status = 'tied';
+                    toRoll.push(tiedPlayer);
+                }
+                tieAnnouncements.push(`${bucket.map(tp => tp.name).join(' & ')} (${score})`);
+            }
+
+            const tieText = tieAnnouncements.join(', ');
+            stateSnapshot.turnOrderRollState.headline = `⚡ Tie at ${tieText}! Re-rolling...`;
+            this.sound.playAlert();
+            this.ui.addFeedMessage('Tie Detected!', 'text-amber-300', '⚡', `${tieText} tied — re-rolling to break the tie!`);
+            this.ui.renderRollOffScreen?.();
+            this.ui.renderBoardCenter?.();
+            await this.sleep(720);
+            isReroll = true;
+        }
+
         if (this.state !== stateSnapshot) return;
+        const orderedPlayers = [...players].sort((a, b) => (latestScores.get(b.id) || 0) - (latestScores.get(a.id) || 0));
 
         orderedPlayers.forEach((p, idx) => {
             const entry = getEntry(p.id);
