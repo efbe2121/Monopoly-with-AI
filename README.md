@@ -118,3 +118,28 @@ Select **🏛️ Classic Board** or **🌍 World Edition**, choose your AI perso
 * **Frontend:** Vanilla ES6+ JavaScript (OOP architecture), HTML5, Tailwind CSS (CDN), Custom CSS Grid
 * **Backend:** Lightweight Python 3 `http.server`
 * **AI:** Google Gemini REST API + Groq OpenAI-compatible failover
+
+---
+
+## 🔑 Getting Your API Keys
+
+You can play offline in heuristic mode out of the box, or add free-tier API keys so all three AI opponents think, negotiate, and banter live.
+
+### Google AI Studio (Primary — Gemini)
+1. Open [Google AI Studio — API Keys](https://aistudio.google.com/api-keys) and sign in with your Google account.
+2. Click **Create API key**, select (or import) a Google Cloud project, and copy the generated key (`AIzaSy...`).
+3. Paste it into your `.env` file as `SHARED_API_KEY` — or create separate keys for `MARCUS_API_KEY`, `EVELYN_API_KEY`, and `LEO_API_KEY` so all three agents run in parallel without sharing rate limits.
+
+### GroqCloud (Optional Fast Failover)
+1. Create a free account or sign in at [Groq Console](https://console.groq.com) (no credit card required for the Free tier).
+2. Go to [Groq API Keys](https://console.groq.com/keys) and click **Create API Key**.
+3. Copy the generated key (`gsk_...`) into `GROQ_API_KEY` in your `.env` file so the game automatically fails over to Groq (e.g., `openai/gpt-oss-120b` or `openai/gpt-oss-20b`) if Gemini times out or rate-limits.
+
+> ⚠️ **Keep your keys private:** `.env` is for local use only—never commit real API keys to GitHub.
+
+---
+
+## 🛠️ Credits & Quality Assurance
+
+- **AI Collaboration:** Made by **Claude Sonnet 5** in collaboration with **Gemini 4 Neon**.
+- **Author Verification:** Checked, tested, manually fixed, and troubleshooted by the author.
