@@ -1,0 +1,372 @@
+import { BOARD_CONFIGS, RAW_BOARD_TILES, WORLD_BOARD_TILES } from '../../data/board.js';
+import { Tile } from './Tile.js';
+import { HumanPlayer, AIAgent, DEFAULT_AI_CONFIGS } from './Player.js';
+
+/**
+ * Central OOP state container for both Classic (40-tile) and World Edition (96-tile) Monopoly matches.
+ */
+export class GameState {
+    constructor(settings = {}) {
+        const mode = settings.boardMode === 'world' ? 'world' : 'classic';
+        this.boardMode = mode;
+        this.boardConfig = { ...BOARD_CONFIGS[mode] };
+        const rawTiles = mode === 'world' ? WORLD_BOARD_TILES : RAW_BOARD_TILES;
+        this.tiles = rawTiles.map(t => new Tile(t));
+
+        this.settings = {
+            boardMode: mode,
+            startingMoney: Number(settings.startingMoney) > 0 ? Number(settings.startingMoney) : this.boardConfig.defaultStartingMoney,
+            bankHouses: Number.isFinite(Number(settings.bankHouses)) ? Math.max(0, Number(settings.bankHouses)) : this.boardConfig.defaultBankHouses,
+            bankHotels: Number.isFinite(Number(settings.bankHotels)) ? Math.max(0, Number(settings.bankHotels)) : this.boardConfig.defaultBankHotels,
+            freeParkingPotRule: Boolean(settings.freeParkingPotRule)
+        };
+        this.settingsLocked = false;
+        this.round = 1;
+        this.currentPlayerIndex = 0;
+        this.turnPhase = 'SETUP'; // SETUP | TURN_ORDER_ROLL | AWAITING_FIRST_TURN | PRE_ROLL | MOVING | LANDED | AUCTION | DEBT_RESOLUTION | TRADE_DEBATE | AWAITING_HUMAN_TRADE | AI_THINKING | AWAITING_NEXT_TURN | GAME_OVER
+        this.dice = [1, 1];
+        this.doublesCount = 0;
+        this.extraRollPending = false;
+        this.turnOrderRollState = null;
+        this.pendingNextTurn = null;
+        this.boardTalkRecipient = 'all';
+        this.boardTalkDraft = '';
+        this.bankHousesAvailable = this.settings.bankHouses;
+        this.bankHotelsAvailable = this.settings.bankHotels;
+        this.freeParkingPot = 0;
+        this.pendingTrade = null;
+        this.pendingAuction = null;
+        this.pendingDebt = null; // { playerId, amount, creditorId, reason }
+
+        this.players = [
+            new HumanPlayer(this.settings.startingMoney),
+            ...DEFAULT_AI_CONFIGS.map(cfg => new AIAgent(cfg, this.settings.startingMoney))
+        ];
+
+        // tileId -> { ownerId: string, houses: number (0..4, 5=hotel), mortgaged: boolean }
+        this.ownership = {};
+
+        this.feed = [
+            {
+                sender: 'Agent Master',
+                color: 'text-amber-300',
+                avatar: '🧠',
+                text: `${this.boardConfig.name} configured ($${this.settings.startingMoney} cash, ${this.settings.bankHouses}H/${this.settings.bankHotels}Ht). Ready to launch!`
+            }
+        ];
+
+        this.boardTalkHistory = this._buildInitialBoardTalk(mode);
+        this.masterLogs = [];
+    }
+
+    _buildInitialBoardTalk(mode) {
+        return [
+            {
+                senderId: 'marcus',
+                senderName: 'Marcus',
+                avatar: '🦈',
+                colorClass: 'text-rose-400',
+                target: 'all',
+                text: mode === 'world'
+                    ? 'Hope you packed a passport—Zurich and New York already have my name on them.'
+                    : 'Hope you brought deep pockets today—Boardwalk already has my name on it.'
+            },
+            {
+                senderId: 'evelyn',
+                senderName: 'Evelyn',
+                avatar: '📊',
+                colorClass: 'text-emerald-400',
+                target: 'all',
+                text: 'Overconfidence has a 74% bankruptcy rate, Marcus. Let the numbers talk.'
+            }
+        ];
+    }
+
+    isWorldMode() {
+        return this.boardMode === 'world';
+    }
+
+    getTileCount() {
+        return this.tiles.length;
+    }
+
+    getGoSalary() {
+        return this.boardConfig?.goSalary || 200;
+    }
+
+    getJailTileId() {
+        return Number.isFinite(this.boardConfig?.jailTileId) ? this.boardConfig.jailTileId : 10;
+    }
+
+    setBoardMode(mode, applyBoardDefaults = true) {
+        if (this.settingsLocked) return false;
+        const resolved = mode === 'world' ? 'world' : 'classic';
+        this.boardMode = resolved;
+        this.boardConfig = { ...BOARD_CONFIGS[resolved] };
+        this.settings.boardMode = resolved;
+        const rawTiles = resolved === 'world' ? WORLD_BOARD_TILES : RAW_BOARD_TILES;
+        this.tiles = rawTiles.map(t => new Tile(t));
+        this.ownership = {};
+        this.boardTalkHistory = this._buildInitialBoardTalk(resolved);
+
+        if (applyBoardDefaults) {
+            this.settings.startingMoney = this.boardConfig.defaultStartingMoney;
+            this.settings.bankHouses = this.boardConfig.defaultBankHouses;
+            this.settings.bankHotels = this.boardConfig.defaultBankHotels;
+            this.bankHousesAvailable = this.settings.bankHouses;
+            this.bankHotelsAvailable = this.settings.bankHotels;
+            this.players.forEach(p => {
+                p.cash = this.settings.startingMoney;
+                p.pos = 0;
+                p.passiveTurnCount = 0;
+                if (p.netWorthHistory) p.netWorthHistory = [this.settings.startingMoney];
+            });
+        }
+        return true;
+    }
+
+    applyPreGameSettings({ boardMode, startingMoney, bankHouses, bankHotels, freeParkingPotRule }) {
+        if (this.settingsLocked) return false;
+        if (boardMode && boardMode !== this.boardMode) {
+            this.setBoardMode(boardMode, false);
+        }
+        this.settings.startingMoney = Math.max(100, Math.floor(Number(startingMoney) || this.boardConfig.defaultStartingMoney));
+        this.settings.bankHouses = Math.max(0, Math.floor(Number(bankHouses) ?? this.boardConfig.defaultBankHouses));
+        this.settings.bankHotels = Math.max(0, Math.floor(Number(bankHotels) ?? this.boardConfig.defaultBankHotels));
+        this.settings.freeParkingPotRule = Boolean(freeParkingPotRule);
+
+        this.bankHousesAvailable = this.settings.bankHouses;
+        this.bankHotelsAvailable = this.settings.bankHotels;
+        this.players.forEach(p => {
+            p.cash = this.settings.startingMoney;
+            p.passiveTurnCount = 0;
+            if (p.netWorthHistory) p.netWorthHistory = [this.settings.startingMoney];
+        });
+        return true;
+    }
+
+    lockAndStartGame() {
+        this.settingsLocked = true;
+        this.turnPhase = 'TURN_ORDER_ROLL';
+        const aiSummary = this.getActiveAis()
+            .map(a => `${a.name}: ${a.role} (Lv.${a.difficultyLevel})`)
+            .join(' | ');
+        const worldNote = this.isWorldMode()
+            ? ` • GO +$${this.boardConfig.goSalary} • Passive +$${this.boardConfig.passiveIncomeAmount}/unmortgaged deed every ${this.boardConfig.passiveIncomeInterval} turns`
+            : '';
+        this.feed.push({
+            sender: 'System',
+            color: 'text-emerald-300',
+            avatar: '🔒',
+            text: `${this.boardConfig.name} (${this.boardConfig.tileCount} tiles) started! $${this.settings.startingMoney} start • ${this.settings.bankHouses}H/${this.settings.bankHotels}Ht${worldNote} • ${this.settings.freeParkingPotRule ? 'Free Parking Pot ON' : 'Official Free Parking'} • AI: ${aiSummary}.`
+        });
+    }
+
+    getTile(id) {
+        return this.tiles[id] || null;
+    }
+
+    getRailroadTileIds() {
+        return this.tiles.filter(t => t.type === 'railroad').map(t => t.id);
+    }
+
+    getUtilityTileIds() {
+        return this.tiles.filter(t => t.type === 'utility').map(t => t.id);
+    }
+
+    getCurrentPlayer() {
+        return this.players[this.currentPlayerIndex];
+    }
+
+    getPlayer(id) {
+        return this.players.find(p => p.id === id) || null;
+    }
+
+    getActivePlayers() {
+        return this.players.filter(p => !p.bankrupt);
+    }
+
+    getActiveAis() {
+        return this.players.filter(p => p.isAI && !p.bankrupt);
+    }
+
+    getUnmortgagedOwnedCount(playerId) {
+        return this.getPlayerOwnedTiles(playerId).filter(t => !this.ownership[t.id]?.mortgaged).length;
+    }
+
+    /**
+     * Computes live economic scale and housing/hotel scarcity dynamically for either
+     * Classic (40 tiles / 22 buildable lots) or World Edition (96 tiles / 55 buildable lots).
+     */
+    getEconomyProfile() {
+        const startingMoney = this.settings.startingMoney || this.boardConfig.defaultStartingMoney;
+        const cashScale = Number((startingMoney / 1500).toFixed(2));
+        const configuredHouses = this.settings.bankHouses;
+        const configuredHotels = this.settings.bankHotels;
+        const housesLeft = this.bankHousesAvailable;
+        const hotelsLeft = this.bankHotelsAvailable;
+        const buildableLotCount = this.tiles.filter(t => t.type === 'property').length;
+        const maxBoardHouses = buildableLotCount * 4;
+        const maxBoardHotels = buildableLotCount;
+        const baselineHouses = this.boardConfig.defaultBankHouses;
+        const baselineHotels = this.boardConfig.defaultBankHotels;
+
+        let housingScarcity = 'PLENTIFUL';
+        if (configuredHouses === 0) housingScarcity = 'DISABLED';
+        else if (housesLeft === 0) housingScarcity = 'DEPLETED';
+        else if (housesLeft <= Math.max(4, Math.floor(configuredHouses * 0.25))) housingScarcity = 'CRITICAL';
+        else if (housesLeft <= Math.floor(configuredHouses * 0.5)) housingScarcity = 'MODERATE';
+
+        let hotelScarcity = 'PLENTIFUL';
+        if (configuredHotels === 0) hotelScarcity = 'DISABLED';
+        else if (hotelsLeft === 0) hotelScarcity = 'DEPLETED';
+        else if (hotelsLeft <= Math.max(2, Math.floor(configuredHotels * 0.25))) hotelScarcity = 'SCARCE';
+
+        let housingMeta = 'CLASSIC_SUPPLY';
+        let housingMetaAdvice = `Standard ${baselineHouses}H/${baselineHotels}Ht-scale supply: housing shortages are possible; fast cheap builds and 4-house locks are viable.`;
+        if (configuredHouses === 0) {
+            housingMeta = 'NO_HOUSING';
+            housingMetaAdvice = `0 Houses configured: monopolies cap at 2x base rent; ${this.boardConfig.railroadLabel}s, Utilities, and high-base properties dominate.`;
+        } else if (configuredHouses >= maxBoardHouses && configuredHotels >= maxBoardHotels) {
+            housingMeta = 'UNLIMITED_SUPPLY';
+            housingMetaAdvice = `${configuredHouses} Houses & ${configuredHotels} Hotels configured (exceeds ${buildableLotCount}-lot board max): housing-shortage blockades are IMPOSSIBLE! Push straight to Hotels and prioritize high-ceiling sets.`;
+        } else if (configuredHouses >= maxBoardHouses && configuredHotels < maxBoardHotels) {
+            housingMeta = 'HOTEL_BOTTLENECK';
+            housingMetaAdvice = `${configuredHouses} Houses allow unlimited 4-house builds, but only ${configuredHotels} Hotels exist: race for Hotels early or dominate 4-house sets.`;
+        } else if (configuredHouses < baselineHouses || (configuredHotels > 0 && configuredHotels < baselineHotels)) {
+            housingMeta = 'TIGHT_SCARCITY';
+            housingMetaAdvice = `Tight supply (${configuredHouses}H / ${configuredHotels}Ht): extreme housing race! Favor cheap fast sets and lock 4 houses early to starve rivals.`;
+        } else if (configuredHouses > Math.round(baselineHouses * 1.4)) {
+            housingMeta = 'ABUNDANT_SUPPLY';
+            housingMetaAdvice = `Abundant supply (${configuredHouses}H / ${configuredHotels}Ht): housing shortages are unlikely; favor strong rent sets and upgrade to Hotels.`;
+        }
+
+        const active = this.getActivePlayers();
+        let totalRentExposure = 0;
+        let developedLots = 0;
+        for (const [tileIdStr, own] of Object.entries(this.ownership)) {
+            if (own.mortgaged) continue;
+            const tile = this.getTile(Number(tileIdStr));
+            if (!tile) continue;
+            if ((own.houses || 0) > 0) developedLots++;
+            totalRentExposure += tile.calculateRent(this, 7);
+        }
+
+        const sortedByNetWorth = [...active].sort((a, b) => b.getNetWorth(this) - a.getNetWorth(this));
+        const leader = sortedByNetWorth[0] || null;
+
+        return {
+            boardMode: this.boardMode,
+            boardName: this.boardConfig.name,
+            tileCount: this.tiles.length,
+            goSalary: this.boardConfig.goSalary,
+            passiveIncomeRule: this.boardConfig.passiveIncomeAmount > 0
+                ? `+$${this.boardConfig.passiveIncomeAmount} per unmortgaged property every ${this.boardConfig.passiveIncomeInterval} turns (houses do not increase it, no cap)`
+                : 'None',
+            railroadRule: this.boardConfig.railroadRentMode === 'additive'
+                ? `12 International Airports: additive $${this.boardConfig.railroadAdditivePerOwned} x owned ($50 to $600)`
+                : '4 Railroads: $25 / $50 / $100 / $200',
+            utilityRule: `${this.getUtilityTileIds().length} Utilities: ${this.boardConfig.utilityMultipliers.map(m => `${m}x`).join(' / ')} dice roll`,
+            startingMoney,
+            cashScale,
+            configuredHouses,
+            configuredHotels,
+            housesLeft,
+            hotelsLeft,
+            housingScarcity,
+            hotelScarcity,
+            housingMeta,
+            housingMetaAdvice,
+            developedLots,
+            averageBoardRent: Math.round(totalRentExposure / this.tiles.length),
+            boardLeaderId: leader?.id || null,
+            boardLeaderName: leader?.name || null,
+            boardLeaderNetWorth: leader ? leader.getNetWorth(this) : 0
+        };
+    }
+
+    getGroupTiles(color) {
+        if (!color) return [];
+        return this.tiles.filter(t => t.color === color);
+    }
+
+    getOwnedTypeCount(playerId, type) {
+        return this.tiles.filter(t => t.type === type && this.ownership[t.id]?.ownerId === playerId).length;
+    }
+
+    getPlayerOwnedTiles(playerId) {
+        return this.tiles.filter(t => this.ownership[t.id]?.ownerId === playerId);
+    }
+
+    hasFullColorSet(playerId, color) {
+        if (!color || color === 'railroad' || color === 'airport' || color === 'utility') return false;
+        const group = this.getGroupTiles(color);
+        return group.length > 0 && group.every(t => this.ownership[t.id]?.ownerId === playerId);
+    }
+
+    hasAnyMortgagedInGroup(color) {
+        return this.getGroupTiles(color).some(t => this.ownership[t.id]?.mortgaged);
+    }
+
+    hasAnyHousesInGroup(color) {
+        return this.getGroupTiles(color).some(t => (this.ownership[t.id]?.houses || 0) > 0);
+    }
+
+    hasPotentialSet(playerId, color) {
+        if (!color || color === 'railroad' || color === 'airport' || color === 'utility') return false;
+        const group = this.getGroupTiles(color);
+        const ownedCount = group.filter(t => this.ownership[t.id]?.ownerId === playerId).length;
+        return ownedCount >= group.length - 1 && ownedCount < group.length;
+    }
+
+    /**
+     * Checks if a property can have a house/hotel built under official even-building & bank supply rules.
+     */
+    canBuildOnTile(playerId, tileId) {
+        const tile = this.getTile(tileId);
+        const player = this.getPlayer(playerId);
+        const own = this.ownership[tileId];
+        if (!tile || !player || !own || tile.type !== 'property') return { ok: false, reason: 'Invalid property' };
+        if (own.ownerId !== playerId) return { ok: false, reason: 'Not owner' };
+        if (!this.hasFullColorSet(playerId, tile.color)) return { ok: false, reason: 'Incomplete country/color set' };
+        if (this.hasAnyMortgagedInGroup(tile.color)) return { ok: false, reason: 'Mortgaged property in group' };
+
+        const currentLevel = own.houses || 0;
+        if (currentLevel >= 5) return { ok: false, reason: 'Already has Hotel' };
+        if (player.cash < tile.houseCost) return { ok: false, reason: 'Insufficient cash' };
+
+        // Even building rule: cannot exceed minimum house count in color/country set
+        const groupLevels = this.getGroupTiles(tile.color).map(t => this.ownership[t.id]?.houses || 0);
+        const minLevel = Math.min(...groupLevels);
+        if (currentLevel > minLevel) return { ok: false, reason: 'Must build evenly across set' };
+
+        // Bank inventory check
+        if (currentLevel === 4) {
+            if (this.bankHotelsAvailable <= 0) return { ok: false, reason: 'No hotels left in Bank' };
+        } else {
+            if (this.bankHousesAvailable <= 0) return { ok: false, reason: 'No houses left in Bank' };
+        }
+
+        return { ok: true, isHotelUpgrade: currentLevel === 4 };
+    }
+
+    /**
+     * Checks if a building on a tile can be sold back to the bank under official even-selling rules.
+     */
+    canSellBuildingOnTile(playerId, tileId) {
+        const tile = this.getTile(tileId);
+        const own = this.ownership[tileId];
+        if (!tile || !own || own.ownerId !== playerId) return { ok: false, reason: 'Not owner' };
+        const currentLevel = own.houses || 0;
+        if (currentLevel <= 0) return { ok: false, reason: 'No buildings to sell' };
+
+        const groupLevels = this.getGroupTiles(tile.color).map(t => this.ownership[t.id]?.houses || 0);
+        const maxLevel = Math.max(...groupLevels);
+        if (currentLevel < maxLevel) return { ok: false, reason: 'Must sell evenly across set' };
+
+        if (currentLevel === 5 && this.bankHousesAvailable < 4) {
+            return { ok: true, fullHotelLiquidationNeeded: true };
+        }
+        return { ok: true, fullHotelLiquidationNeeded: false };
+    }
+}

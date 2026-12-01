@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gemini Monopoly — Classic & World Edition</title>
+    <link rel="icon" href="data:," />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        'glow-cyan': '0 0 20px rgba(56, 189, 248, 0.38)',
+                        'glow-rose': '0 0 20px rgba(244, 63, 94, 0.35)',
+                        'glow-emerald': '0 0 20px rgba(16, 185, 129, 0.35)',
+                        'glow-amber': '0 0 22px rgba(245, 158, 11, 0.42)',
+                        'glow-purple': '0 0 24px rgba(168, 85, 247, 0.35)',
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="./css/style.css" />
+</head>
+
+<body class="min-h-screen flex flex-col text-slate-100 selection:bg-amber-500/30">
+
+    <!-- Double-Door Opening & Closing Transition Overlay -->
+    <div id="door-overlay" class="door-overlay doors-open" aria-hidden="true">
+        <div class="door-leaf door-leaf-left">
+            <div class="door-handle"></div>
+        </div>
+        <div class="door-leaf door-leaf-right">
+            <div class="door-handle"></div>
+        </div>
+    </div>
+
+    <!-- Card DB Warning Banner (if opened via file://) -->
+    <div id="card-db-error-banner"
+        class="hidden bg-rose-950/90 border-b border-rose-500/50 px-4 py-2 text-center text-xs text-rose-200 font-medium">
+    </div>
+
+    <!-- =====================================================================
+         SCREEN 1: MAIN MENU (Board Mode, Rules, AI Personalities & Difficulty)
+         ===================================================================== -->
+    <section id="screen-main-menu" class="flex-1 flex items-center justify-center p-3 sm:p-6">
+        <div class="glass-panel-gold rounded-3xl max-w-3xl w-full p-5 sm:p-7 space-y-5">
+            <!-- Header -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-700/60">
+                <div class="flex items-center gap-3.5">
+                    <!-- Gold Top-Hat Emblem (Placeholder SVG; replace via assets/ui/ later) -->
+                    <div
+                        class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-yellow-700 flex items-center justify-center shadow-glow-amber shrink-0 ring-1 ring-amber-200/50">
+                        <svg class="w-7 h-7 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M5 18h14a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2zm2.2-2.5L8.4 6.5A1.5 1.5 0 0 1 9.9 5.2h4.2a1.5 1.5 0 0 1 1.5 1.3l1.2 9H7.2z" />
+                            <rect x="7.6" y="12.5" width="8.8" height="2" rx="0.5" fill="#fef3c7" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1
+                                class="text-lg sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-amber-100 via-amber-300 to-yellow-500 bg-clip-text text-transparent">
+                                GEMINI MONOPOLY
+                            </h1>
+                            <span id="menu-edition-badge"
+                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/35">
+                                40-Tile Official Rules
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300/80 mt-0.5">Main Menu • Choose Board Edition, Match Rules & AI
+                            Difficulty</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-menu-sound" type="button" onclick="window.appToggleSound()"
+                        class="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 text-xs font-medium text-slate-200 transition">
+                        🔊 Sound
+                    </button>
+                    <button type="button" onclick="window.appOpenRulesModal()"
+                        class="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 text-xs font-medium text-slate-200 transition">
+                        Rules
+                    </button>
+                </div>
+            </div>
+
+            <form id="main-menu-form" onsubmit="window.appStartMatch(event)" class="space-y-4 text-xs">
+                <!-- Board Edition Selector -->
+                <div>
+                    <label class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">
+                        🗺️ Select Board Edition
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" id="btn-mode-classic" onclick="window.appSelectBoardMode('classic')"
+                            class="text-left p-3.5 rounded-2xl border-2 border-amber-400 bg-slate-900/85 shadow-glow-amber transition">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-extrabold text-amber-100">🏛️ Classic Board</span>
+                                <span
+                                    class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">40
+                                    Tiles</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300 mt-1.5 leading-snug">
+                                Original 11×11 board • 8 color sets • 4 Railroads ($25–$200) • 2 Utilities (4×/10×) • GO
+                                +$200.
+                            </p>
+                            <div class="mt-2 text-[10px] font-mono text-amber-300/90">Default: $1,500 • 32 Houses • 12
+                                Hotels</div>
+                        </button>
+
+                        <button type="button" id="btn-mode-world" onclick="window.appSelectBoardMode('world')"
+                            class="text-left p-3.5 rounded-2xl border-2 border-slate-700/80 bg-slate-950/75 hover:border-sky-400/60 transition">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-extrabold text-white">🌍 World Edition</span>
+                                <span
+                                    class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/40">96
+                                    Tiles</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300 mt-1.5 leading-snug">
+                                Double-ring 14×14 board • 20 Countries (55 cities) • 12 Int'l Airports ($50×owned) • 4
+                                Utilities (up to 30×) • GO +$300 • +$5/deed every 2 turns.
+                            </p>
+                            <div class="mt-2 text-[10px] font-mono text-sky-300/90">Default: $2,500 • 80 Houses • 30
+                                Hotels</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Economy & Bank Supply Inputs -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-slate-300 font-semibold mb-1">Starting Cash ($)</label>
+                        <input id="setting-starting-money" type="number" min="100" max="50000" step="50" value="1500"
+                            class="w-full px-3 py-2 rounded-xl bg-slate-950/85 border border-slate-700/90 font-mono text-white focus:outline-none focus:border-amber-400" />
+                    </div>
+                    <div>
+                        <label id="label-bank-houses" class="block text-slate-300 font-semibold mb-1">Bank Houses
+                            (Classic: 32)</label>
+                        <input id="setting-bank-houses" type="number" min="0" max="999" value="32"
+                            class="w-full px-3 py-2 rounded-xl bg-slate-950/85 border border-slate-700/90 font-mono text-white focus:outline-none focus:border-amber-400" />
+                    </div>
+                    <div>
+                        <label id="label-bank-hotels" class="block text-slate-300 font-semibold mb-1">Bank Hotels
+                            (Classic: 12)</label>
+                        <input id="setting-bank-hotels" type="number" min="0" max="999" value="12"
+                            class="w-full px-3 py-2 rounded-xl bg-slate-950/85 border border-slate-700/90 font-mono text-white focus:outline-none focus:border-amber-400" />
+                    </div>
+                </div>
+
+                <!-- AI Agent Personalities & Difficulty Selector -->
+                <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-slate-700/70 space-y-3">
+                    <div>
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🎭 AI Agent
+                            Personalities & Difficulty</h4>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Loaded dynamically from
+                            <code>data/roles.json</code>. Pick a table preset or customize each opponent.</p>
+                    </div>
+                    <div id="settings-difficulty-presets" class="flex flex-wrap items-center gap-1.5"></div>
+                    <div id="settings-agent-roles" class="space-y-2.5"></div>
+                </div>
+
+                <label
+                    class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-950/75 border border-slate-700/70 cursor-pointer">
+                    <input id="setting-free-parking" type="checkbox" class="rounded accent-amber-500" />
+                    <span class="text-slate-300">House Rule: Taxes & fines go into Free Parking Pot (unchecked =
+                        Official Rules)</span>
+                </label>
+
+                <div class="pt-1 flex items-center justify-end gap-3">
+                    <button type="submit"
+                        class="gold-cta-btn px-7 py-3 rounded-2xl text-sm font-extrabold tracking-tight">
+                        🚪 New Game
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 2: TURN-ORDER ROLL-OFF & WINNER CELEBRATION STAGE
+         ===================================================================== -->
+    <section id="screen-rolloff" class="hidden flex-1 flex items-center justify-center p-4">
+        <div class="glass-panel-gold rounded-3xl max-w-3xl w-full p-6 sm:p-8 text-center space-y-6">
+            <div>
+                <span id="rolloff-edition-pill"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/35">
+                    🎲 Opening Turn-Order Roll-Off
+                </span>
+                <h2 id="rolloff-headline" class="text-xl sm:text-2xl font-extrabold text-white mt-3">
+                    Rolling 2 dice to decide who goes first...
+                </h2>
+                <p id="rolloff-subtext" class="text-xs text-slate-400 mt-1">
+                    Highest total goes #1. Any ties automatically re-roll!
+                </p>
+            </div>
+
+            <div id="rolloff-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+            <div id="rolloff-celebration-banner"
+                class="hidden p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-sky-500/20 to-indigo-500/20 border border-amber-400/50">
+                <div id="rolloff-celebration-text" class="text-base sm:text-lg font-extrabold text-amber-200"></div>
+                <p class="text-xs text-sky-200/85 mt-1">Opening doors to the game board...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 3: MAIN GAME BOARD WORKSPACE
+         ===================================================================== -->
+    <div id="screen-board" class="hidden flex-1 flex flex-col">
+        <!-- Luxury Brass & Cyber-Navy Top HUD -->
+        <header class="glass-topbar w-full px-3 sm:px-5 py-2.5 sticky top-0 z-30">
+            <div class="max-w-[1740px] mx-auto flex flex-wrap items-center justify-between gap-2">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-yellow-700 flex items-center justify-center shadow-glow-amber shrink-0 ring-1 ring-amber-200/50">
+                        <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M5 18h14a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2zm2.2-2.5L8.4 6.5A1.5 1.5 0 0 1 9.9 5.2h4.2a1.5 1.5 0 0 1 1.5 1.3l1.2 9H7.2z" />
+                            <rect x="7.6" y="12.5" width="8.8" height="2" rx="0.5" fill="#fef3c7" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1
+                                class="text-sm sm:text-lg font-extrabold tracking-wide bg-gradient-to-r from-amber-100 via-amber-300 to-yellow-500 bg-clip-text text-transparent">
+                                GEMINI MONOPOLY
+                            </h1>
+                            <span id="header-edition-badge"
+                                class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/35">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                40-Tile Official Rules
+                            </span>
+                        </div>
+                        <p id="header-edition-subtitle" class="text-[11px] text-slate-400 hidden sm:block">
+                            OOP Multi-Agent Architecture • Parallel API Keys • Live Table Debate
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right HUD Controls -->
+                <div class="flex items-center flex-wrap gap-2">
+                    <div
+                        class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-xs shadow-inner">
+                        <span class="text-amber-300/90 font-semibold">Bank:</span>
+                        <span id="header-bank-supply" class="font-mono font-bold text-slate-100">🏠 32 • 🏨 12</span>
+                    </div>
+
+                    <div
+                        class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-xs shadow-inner">
+                        <span class="text-slate-400">Free Parking:</span>
+                        <span id="header-jackpot" class="font-mono font-bold text-amber-400">Official ($0)</span>
+                    </div>
+
+                    <button id="btn-sound" onclick="window.appToggleSound()" title="Toggle Sound Effects"
+                        class="p-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-slate-200 transition">
+                        <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                        <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" fill="none" stroke="currentColor"
+                            stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        </svg>
+                    </button>
+
+                    <button onclick="window.appOpenRulesModal()"
+                        class="px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 transition">
+                        Rules
+                    </button>
+
+                    <button id="btn-toggle-console" onclick="window.appToggleMasterConsole()"
+                        class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-amber-400/45 text-xs font-semibold text-amber-200 transition shadow-glow-amber">
+                        <span>🧠 AI Console</span>
+                    </button>
+
+                    <button onclick="window.appExitToMenu()"
+                        class="px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-rose-600/90 to-rose-800/90 hover:from-rose-500 hover:to-rose-700 border border-rose-400/50 text-xs font-bold text-white shadow-glow-rose transition">
+                        Exit Game
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main
+            class="flex-1 max-w-[1740px] w-full mx-auto p-2.5 sm:p-4 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+            <!-- Left Sidebar: Players & Deed Inspector -->
+            <aside class="xl:col-span-3 flex flex-col gap-3.5 order-2 xl:order-1">
+                <div class="glass-panel rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700/50">
+                        <h2
+                            class="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                            <span>👥</span> Players & Portfolios
+                        </h2>
+                        <span id="turn-counter-badge"
+                            class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-slate-700 text-emerald-300 font-bold">Round
+                            1</span>
+                    </div>
+                    <div id="players-roster" class="space-y-2.5"></div>
+                </div>
+
+                <div id="tile-inspector" class="glass-panel rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-700/50">
+                        <span
+                            class="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                            <span>🏛️</span> Deed Inspector
+                        </span>
+                        <span class="text-[11px] text-sky-400/80 font-medium">Click any space →</span>
+                    </div>
+                    <div id="tile-inspector-content" class="text-xs text-slate-300"></div>
+                </div>
+            </aside>
+
+            <!-- Center: Classic 11x11 or World Edition 14x14 Board -->
+            <section
+                class="xl:col-span-6 order-1 xl:order-2 flex flex-col items-center justify-center w-full overflow-x-auto pb-2">
+                <div id="monopoly-board"
+                    class="monopoly-board bg-[#070e1c]/90 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl border-2 border-amber-400/35 shadow-[0_24px_60px_rgba(2,6,23,0.85)] relative">
+                </div>
+            </section>
+
+            <!-- Right Sidebar: AI Inspector & Keys -->
+            <aside id="master-console-panel" class="xl:col-span-3 order-3 flex flex-col gap-3.5">
+                <div class="glass-panel-gold rounded-2xl p-3.5 flex flex-col h-[845px] max-h-[85vh]">
+                    <div class="flex items-center justify-between pb-2.5 border-b border-slate-700/60 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-amber-400 text-sm">🧠</span>
+                            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">AI Inspector &
+                                Keys</h2>
+                        </div>
+                        <span id="llm-status-pill"
+                            class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">READY</span>
+                    </div>
+
+                    <!-- Dashboard Pill Tabs -->
+                    <div
+                        class="grid grid-cols-3 gap-1.5 bg-slate-950/75 p-1 rounded-xl my-2.5 border border-slate-800/90 shrink-0">
+                        <button onclick="window.appSwitchConsoleTab('thoughts')" id="tab-btn-thoughts"
+                            class="py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-gradient-to-b from-amber-500/30 to-amber-600/20 text-amber-200 border border-amber-400/45 shadow-sm transition">
+                            🧾 Logs
+                        </button>
+                        <button onclick="window.appSwitchConsoleTab('personas')" id="tab-btn-personas"
+                            class="py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">
+                            🎭 Agents
+                        </button>
+                        <button onclick="window.appSwitchConsoleTab('json')" id="tab-btn-json"
+                            class="py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">
+                            {} JSON
+                        </button>
+                    </div>
+
+                    <!-- Tab 0: Logs -->
+                    <div id="console-tab-thoughts" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0"></div>
+
+                    <!-- Tab 1: Agent Personas -->
+                    <div id="console-tab-personas" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-0">
+                        <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">
+                            Loading agent personalities from <code>data/roles.json</code>...
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: JSON State -->
+                    <div id="console-tab-json" class="hidden flex-1 flex flex-col min-h-0">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] font-mono text-slate-400">Compact State Payload</span>
+                            <button onclick="window.appCopyStateJson()"
+                                class="text-[10px] px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-200 transition">Copy
+                                JSON</button>
+                        </div>
+                        <pre id="raw-json-viewer"
+                            class="flex-1 overflow-auto p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-[10px] font-mono text-amber-300 leading-relaxed"></pre>
+                    </div>
+
+                    <!-- Per-Agent API Keys Panel -->
+                    <div class="mt-2.5 pt-2.5 border-t border-slate-700/60 shrink-0">
+                        <details class="text-[11px] text-slate-400">
+                            <summary
+                                class="cursor-pointer hover:text-amber-200 font-semibold select-none flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/65 border border-slate-800/90">
+                                <span class="flex items-center gap-1.5 text-amber-200/95">🔑 Per-Agent Gemini
+                                    Keys</span>
+                                <span id="env-keys-status" class="text-[10px] font-mono text-slate-400">Checking
+                                    .env...</span>
+                            </summary>
+                            <div class="mt-2 space-y-1.5 px-1">
+                                <p class="text-[10px] text-sky-300/80">Set <code>MARCUS_API_KEY</code>,
+                                    <code>EVELYN_API_KEY</code>, <code>LEO_API_KEY</code> in <code>.env</code> (or
+                                    override below):
+                                </p>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] text-slate-400 w-16 shrink-0">Model:</span>
+                                    <select id="gemini-model-select"
+                                        class="flex-1 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-slate-200">
+                                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                                        <option value="gemma-4-31b-it">gemma-4-31b-it</option>
+                                        <option value="gemma-4-26b-a4b-it">gemma-4-26b-a4b-it</option>
+                                        <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                                        <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                                        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                                        <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                                    </select>
+                                </div>
+                                <input id="api-key-marcus" type="password" placeholder="🦈 Marcus API Key (AIzaSy...)"
+                                    class="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-rose-500/35 text-[11px] text-slate-200 focus:outline-none focus:border-rose-400" />
+                                <input id="api-key-evelyn" type="password" placeholder="📊 Evelyn API Key (AIzaSy...)"
+                                    class="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-emerald-500/35 text-[11px] text-slate-200 focus:outline-none focus:border-emerald-400" />
+                                <input id="api-key-leo" type="password" placeholder="🎲 Leo API Key (AIzaSy...)"
+                                    class="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-amber-500/35 text-[11px] text-slate-200 focus:outline-none focus:border-amber-400" />
+                                <input id="api-key-shared" type="password"
+                                    placeholder="Fallback Shared API Key (optional)"
+                                    class="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-slate-300 focus:outline-none focus:border-amber-400" />
+                                <p class="text-[9px] text-slate-500">Keys save locally in your browser. Separate keys
+                                    let all 3 agents think & debate simultaneously!</p>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Propose Trade Modal -->
+    <div id="trade-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4">
+        <div class="glass-panel-gold rounded-2xl max-w-2xl w-full p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+                <div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-amber-200">Propose Trade (Announced to All)</h3>
+                    <p class="text-xs text-slate-400">Everyone at the table hears the offer and can influence the target
+                        agent before they decide.</p>
+                </div>
+                <button onclick="window.appCloseTradeModal()"
+                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+            </div>
+
+            <div class="mt-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">1. Choose Trading
+                    Partner</label>
+                <div id="trade-partner-selector" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                <div class="bg-slate-950/80 border border-cyan-500/35 rounded-xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-cyan-400">You Offer</span>
+                        <span id="trade-human-cash-avail" class="text-[11px] font-mono text-slate-400">Max: $1500</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Cash ($)</label>
+                            <input id="trade-offer-cash" type="number" min="0" step="25" value="0"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Jail Free Cards</label>
+                            <input id="trade-offer-jail" type="number" min="0" value="0"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white" />
+                        </div>
+                    </div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Your Properties</label>
+                    <div id="trade-human-props" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="bg-slate-950/80 border border-purple-500/35 rounded-xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="trade-target-label" class="text-xs font-bold text-purple-400">They Give</span>
+                        <span id="trade-ai-cash-avail" class="text-[11px] font-mono text-slate-400">Max: $1500</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Cash ($)</label>
+                            <input id="trade-request-cash" type="number" min="0" step="25" value="0"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Jail Free Cards</label>
+                            <input id="trade-request-jail" type="number" min="0" value="0"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white" />
+                        </div>
+                    </div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Their Properties</label>
+                    <div id="trade-ai-props" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <div id="trade-validation-msg" class="mt-3 text-xs text-rose-400 hidden"></div>
+
+            <div class="mt-5 flex items-center justify-end gap-2">
+                <button onclick="window.appCloseTradeModal()"
+                    class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">Cancel</button>
+                <button id="btn-submit-trade" onclick="window.appSubmitHumanTrade()"
+                    class="gold-cta-btn px-5 py-2 rounded-xl text-xs font-extrabold">
+                    Announce & Propose Trade
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Build & Manage Properties Modal -->
+    <div id="build-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="glass-panel-gold rounded-2xl max-w-xl w-full p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+                <div>
+                    <h3 class="text-base font-extrabold text-amber-200">Build, Sell & Mortgage Properties</h3>
+                    <p id="build-bank-summary" class="text-[11px] text-sky-300 font-mono mt-0.5"></p>
+                </div>
+                <button onclick="window.appCloseBuildModal()"
+                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+            </div>
+            <p class="text-xs text-slate-300 mt-2">Official rules apply: own full unmortgaged country/color sets, build
+                & sell evenly across sets, and respect Bank house/hotel supply limits.</p>
+            <div id="build-list" class="mt-3 space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+            <div class="mt-4 flex justify-end">
+                <button onclick="window.appCloseBuildModal()"
+                    class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rules Modal (Covers Both Classic & World Edition) -->
+    <div id="rules-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="glass-panel-gold rounded-2xl max-w-xl w-full p-5 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+                <h3 class="text-base font-extrabold text-amber-200">📜 Official Monopoly Rules (Classic & World Edition)
+                </h3>
+                <button onclick="window.appCloseRulesModal()"
+                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+            </div>
+            <div class="mt-3 space-y-3 text-xs text-slate-300 leading-relaxed">
+                <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-700/70 space-y-1.5">
+                    <div class="font-extrabold text-amber-300">🏛️ Classic Board (40 Tiles)</div>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li>22 streets across 8 color sets, 4 Railroads ($25/$50/$100/$200), 2 Utilities (4×/10× dice),
+                            GO +$200.</li>
+                        <li>Uses <code>data/chance.json</code> & <code>data/chest.json</code> (16 cards each).</li>
+                    </ul>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-950/80 border border-sky-500/35 space-y-1.5">
+                    <div class="font-extrabold text-sky-300">🌍 World Edition (96 Tiles • Double-Ring)</div>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li><strong>52 Outer Ring + 44 Inner Ring:</strong> 20 Countries (55 cities from Vietnam $60 to
+                            Switzerland $560). House/Hotel costs rise +$20 per country ($40 → $420).</li>
+                        <li><strong>12 International Airports ($200):</strong> Additive rent of <b>$50 × owned</b> ($50
+                            up to $600).</li>
+                        <li><strong>4 Global Utilities ($150):</strong> 4× / 10× / 20× / 30× dice roll.</li>
+                        <li><strong>GO Salary & Passive Dividend:</strong> +$300 per full lap, plus <b>+$5 per
+                                unmortgaged property every 2 turns</b> (no cap; houses do not increase passive income).
+                        </li>
+                        <li><strong>64 World Cards:</strong> 32 World Chance (<code>world_chance.json</code>) + 32 World
+                            Chest (<code>world_chest.json</code>).</li>
+                    </ul>
+                </div>
+                <ul class="list-disc pl-4 space-y-1.5">
+                    <li><strong>Classic Core Rules Apply to Both:</strong> Own a complete unmortgaged set to build
+                        evenly; no property can be taken without a trade; declining an unowned lot triggers a live Bank
+                        Auction.</li>
+                    <li><strong>Doubles & Speeding:</strong> Doubles grant another roll; 3 consecutive doubles send you
+                        straight to Jail.</li>
+                    <li><strong>Mortgages & Table Debate:</strong> Mortgage unimproved deeds for 50% (unmortgage +10%).
+                        Every trade is announced to the whole table so rivals can weigh in!</li>
+                </ul>
+            </div>
+            <div class="mt-4 flex justify-end">
+                <button onclick="window.appCloseRulesModal()"
+                    class="gold-cta-btn px-4 py-2 rounded-xl text-xs font-extrabold">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+        <div class="glass-panel-gold rounded-2xl max-w-md w-full p-6 text-center">
+            <div
+                class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">
+                🏆</div>
+            <h2 id="winner-title" class="text-xl font-extrabold text-white">Victory!</h2>
+            <p id="winner-subtitle" class="text-xs text-slate-300 mt-1.5 leading-relaxed"></p>
+            <div id="final-standings" class="mt-4 space-y-1.5 text-left"></div>
+            <button onclick="window.appExitToMenu()"
+                class="gold-cta-btn mt-5 w-full py-2.5 rounded-xl text-xs font-extrabold">
+                🚪 Return to Main Menu
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Pill -->
+    <div id="toast-banner"
+        class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/45 text-xs font-semibold text-amber-100 shadow-2xl backdrop-blur-md">
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,377 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #060b16;
+    color: #f1f5f9;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* =========================================================================
+   Luxury Cyber-Navy Background Layer (uses assets/bg/board-bg.jpg)
+   Change filename below if your image is .png or .webp
+   ========================================================================= */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background-color: #060b16;
+    background-image: url('../assets/bg/board-bg.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    filter: brightness(0.85) saturate(1.1);
+}
+
+/* Light vignette only so the background image stays vivid while keeping text readable */
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.08) 0%, transparent 55%),
+        radial-gradient(circle at 50% 50%, rgba(5, 10, 22, 0.12) 0%, rgba(4, 8, 18, 0.42) 100%);
+}
+
+/* Frosted Navy-Glass Panels (more translucent so background glows through) */
+.glass-panel {
+    background: linear-gradient(165deg, rgba(13, 23, 42, 0.62) 0%, rgba(8, 14, 28, 0.72) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    box-shadow:
+        0 18px 42px rgba(2, 6, 23, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.glass-panel-gold {
+    background: linear-gradient(165deg, rgba(15, 25, 46, 0.66) 0%, rgba(8, 14, 28, 0.76) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(245, 158, 11, 0.38);
+    box-shadow:
+        0 20px 48px rgba(2, 6, 23, 0.62),
+        0 0 28px rgba(245, 158, 11, 0.10),
+        inset 0 1px 0 rgba(253, 224, 71, 0.16);
+}
+
+.glass-topbar {
+    background: linear-gradient(180deg, rgba(12, 21, 39, 0.72) 0%, rgba(8, 15, 30, 0.65) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.28);
+    box-shadow: 0 8px 28px rgba(2, 6, 23, 0.48);
+}
+
+.gold-cta-btn {
+    background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 52%, #d97706 100%);
+    color: #0b1120;
+    box-shadow:
+        0 4px 18px rgba(245, 158, 11, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gold-cta-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow:
+        0 6px 24px rgba(245, 158, 11, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* Authentic 40-Tile Classic Monopoly 11x11 Perimeter Grid */
+.monopoly-board {
+    display: grid;
+    grid-template-columns: 1.55fr repeat(9, minmax(0, 1fr)) 1.55fr;
+    grid-template-rows: 1.55fr repeat(9, minmax(0, 1fr)) 1.55fr;
+    gap: 3px;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    min-width: 660px;
+    max-width: 850px;
+    margin: 0 auto;
+}
+
+/* Center 9x9 Hub (Classic) */
+.board-center {
+    grid-row: 2 / 11;
+    grid-column: 2 / 11;
+}
+
+/* 96-Tile World Edition 14x14 Double-Ring Grid (52 Outer + 44 Inner) */
+.monopoly-board-world {
+    display: grid;
+    grid-template-columns: 1.25fr repeat(12, minmax(0, 1fr)) 1.25fr;
+    grid-template-rows: 1.25fr repeat(12, minmax(0, 1fr)) 1.25fr;
+    gap: 2px;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    min-width: 780px;
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+/* Center 10x10 Hub (World Edition) */
+.board-center-world {
+    grid-row: 3 / 13;
+    grid-column: 3 / 13;
+}
+
+/* Luxury Navy Outer Tile & Gold-Kissed Inner Ring Tile */
+.tile-outer-surface {
+    background: linear-gradient(160deg, rgba(16, 28, 50, 0.94) 0%, rgba(10, 18, 34, 0.96) 100%);
+}
+
+.tile-corner-surface {
+    background: linear-gradient(155deg, rgba(20, 34, 60, 0.96) 0%, rgba(11, 20, 38, 0.98) 100%);
+}
+
+.tile-inner-ring {
+    background: linear-gradient(160deg, rgba(22, 33, 58, 0.96) 0%, rgba(13, 21, 40, 0.98) 100%) !important;
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.24);
+}
+
+/* Tile hover & active effects */
+.board-tile {
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.board-tile:hover {
+    transform: scale(1.06);
+    z-index: 25;
+    box-shadow: 0 10px 26px rgba(2, 6, 23, 0.78), 0 0 12px rgba(245, 158, 11, 0.22);
+}
+
+/* Subtle glossy highlight across property color bars */
+.tile-color-bar {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+}
+
+/* Mortgaged property diagonal tint */
+.tile-mortgaged {
+    background-image: repeating-linear-gradient(-45deg,
+            rgba(244, 63, 94, 0.16),
+            rgba(244, 63, 94, 0.16) 5px,
+            rgba(15, 23, 42, 0.35) 5px,
+            rgba(15, 23, 42, 0.35) 10px);
+}
+
+/* Side tile inward rotation helpers */
+.side-text-left {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+.side-text-right {
+    writing-mode: vertical-rl;
+}
+
+/* Token hop animation */
+@keyframes tokenBounce {
+
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+
+    50% {
+        transform: translateY(-4px) scale(1.14);
+    }
+}
+
+.token-active {
+    animation: tokenBounce 0.9s infinite ease-in-out;
+}
+
+/* Dice shake animation */
+@keyframes diceRoll {
+    0% {
+        transform: rotate(0deg) scale(1);
+    }
+
+    25% {
+        transform: rotate(-16deg) scale(1.1);
+    }
+
+    50% {
+        transform: rotate(14deg) scale(0.95);
+    }
+
+    75% {
+        transform: rotate(-10deg) scale(1.08);
+    }
+
+    100% {
+        transform: rotate(0deg) scale(1);
+    }
+}
+
+.dice-rolling {
+    animation: diceRoll 0.45s ease-in-out infinite;
+}
+
+/* Floating speech bubble animation on board tiles */
+@keyframes bubblePop {
+    0% {
+        opacity: 0;
+        transform: translateY(6px) scale(0.9);
+    }
+
+    12% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    88% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.95);
+    }
+}
+
+.speech-bubble-float {
+    animation: bubblePop 5.2s ease-in-out forwards;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.55);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.55);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(245, 158, 11, 0.65);
+}
+
+/* =========================================================================
+   Double-Door Opening & Closing Transition Overlay (Cyber-Navy & Gold)
+   ========================================================================= */
+.door-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    pointer-events: none;
+    perspective: 1400px;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.28s ease;
+}
+
+.door-overlay.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.door-leaf {
+    width: 50%;
+    height: 100%;
+    background: radial-gradient(circle at center, #13213c 0%, #070d1b 78%);
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.88);
+    display: flex;
+    align-items: center;
+    will-change: transform;
+    transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.door-leaf-left {
+    justify-content: flex-end;
+    border-right: 3px solid rgba(245, 158, 11, 0.75);
+    transform-origin: left center;
+    transform: translateX(-102%);
+}
+
+.door-leaf-right {
+    justify-content: flex-start;
+    border-left: 3px solid rgba(245, 158, 11, 0.75);
+    transform-origin: right center;
+    transform: translateX(102%);
+}
+
+.door-overlay.doors-closed .door-leaf-left,
+.door-overlay.doors-closed .door-leaf-right {
+    transform: translateX(0) rotateY(0deg);
+}
+
+.door-overlay.doors-open .door-leaf-left {
+    transform: translateX(-102%) rotateY(-12deg);
+}
+
+.door-overlay.doors-open .door-leaf-right {
+    transform: translateX(102%) rotateY(12deg);
+}
+
+.door-handle {
+    width: 10px;
+    height: 88px;
+    margin: 0 18px;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #fde68a, #f59e0b, #b45309);
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.6);
+}
+
+/* =========================================================================
+   Roll-Off Winner Celebration & Confetti
+   ========================================================================= */
+@keyframes celebratePulse {
+
+    0%,
+    100% {
+        transform: scale(1.03);
+        box-shadow: 0 0 28px rgba(245, 158, 11, 0.45);
+    }
+
+    50% {
+        transform: scale(1.07);
+        box-shadow: 0 0 46px rgba(56, 189, 248, 0.65);
+    }
+}
+
+.celebrate-winner-card {
+    animation: celebratePulse 1.1s ease-in-out infinite;
+}
+
+@keyframes confettiDrop {
+    0% {
+        transform: translate3d(0, -10vh, 0) rotate(0deg);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate3d(var(--drift, 30px), 92vh, 0) rotate(var(--rot, 520deg));
+        opacity: 0;
+    }
+}
+
+.confetti-bit {
+    position: fixed;
+    top: -16px;
+    width: 9px;
+    height: 15px;
+    border-radius: 3px;
+    z-index: 95;
+    pointer-events: none;
+    animation: confettiDrop var(--dur, 2.1s) ease-out forwards;
+}

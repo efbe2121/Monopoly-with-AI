@@ -1,0 +1,258 @@
+[
+    {
+        "id": "wchest_1",
+        "title": "Advance to GO",
+        "category": "Profit",
+        "text": "Advance directly to GO and collect $300.",
+        "action": "goto",
+        "target": 0,
+        "collectGo": true
+    },
+    {
+        "id": "wchest_2",
+        "title": "Central Bank Error",
+        "category": "Profit",
+        "text": "Central Bank error in your favor. Collect $300.",
+        "action": "cash",
+        "amount": 300
+    },
+    {
+        "id": "wchest_3",
+        "title": "Sovereign Wealth Payout",
+        "category": "Profit",
+        "text": "Sovereign Wealth Payout. Collect $250 from the Bank.",
+        "action": "cash",
+        "amount": 250
+    },
+    {
+        "id": "wchest_4",
+        "title": "Foreign Investment Grant",
+        "category": "Profit",
+        "text": "Foreign Investment Grant. Collect $200 from the Bank.",
+        "action": "cash",
+        "amount": 200
+    },
+    {
+        "id": "wchest_5",
+        "title": "Global IPO Windfall",
+        "category": "Profit",
+        "text": "Your global venture goes public. Collect $200.",
+        "action": "cash",
+        "amount": 200
+    },
+    {
+        "id": "wchest_6",
+        "title": "International Trade Surplus",
+        "category": "Profit",
+        "text": "International Trade Surplus. Collect $175 from the Bank.",
+        "action": "cash",
+        "amount": 175
+    },
+    {
+        "id": "wchest_7",
+        "title": "Green Energy Subsidy",
+        "category": "Profit",
+        "text": "Green Energy Subsidy. Collect $150 from the Bank.",
+        "action": "cash",
+        "amount": 150
+    },
+    {
+        "id": "wchest_8",
+        "title": "World Expo Bonus",
+        "category": "Profit",
+        "text": "World Expo Bonus. Collect $150 from the Bank.",
+        "action": "cash",
+        "amount": 150
+    },
+    {
+        "id": "wchest_9",
+        "title": "Cross-Border Tax Refund",
+        "category": "Profit",
+        "text": "Cross-Border Tax Refund. Collect $125 from the Bank.",
+        "action": "cash",
+        "amount": 125
+    },
+    {
+        "id": "wchest_10",
+        "title": "Currency Exchange Windfall",
+        "category": "Profit",
+        "text": "Currency Exchange Windfall. Collect $100 from the Bank.",
+        "action": "cash",
+        "amount": 100
+    },
+    {
+        "id": "wchest_11",
+        "title": "UNESCO Heritage Grant",
+        "category": "Profit",
+        "text": "UNESCO Heritage Grant. Collect $100 from the Bank.",
+        "action": "cash",
+        "amount": 100
+    },
+    {
+        "id": "wchest_12",
+        "title": "Export Rebate",
+        "category": "Profit",
+        "text": "Export Rebate. Collect $75 from the Bank.",
+        "action": "cash",
+        "amount": 75
+    },
+    {
+        "id": "wchest_13",
+        "title": "International Film Award",
+        "category": "Profit",
+        "text": "International Film Award. Collect $50 from the Bank.",
+        "action": "cash",
+        "amount": 50
+    },
+    {
+        "id": "wchest_14",
+        "title": "Tourism Boom!",
+        "category": "Profit",
+        "text": "Tourism Boom! Collect an extra passive dividend ($5 per unmortgaged property).",
+        "action": "passive_dividend",
+        "amountPerProperty": 5
+    },
+    {
+        "id": "wchest_15",
+        "title": "Global Peak Season",
+        "category": "Profit",
+        "text": "Global Peak Season! Collect a double passive dividend ($10 per unmortgaged property).",
+        "action": "passive_dividend",
+        "amountPerProperty": 10
+    },
+    {
+        "id": "wchest_16",
+        "title": "World Cultural Festival",
+        "category": "Profit",
+        "text": "World Cultural Festival. Collect $25 from every active player.",
+        "action": "collect_all_players",
+        "amount": 25
+    },
+    {
+        "id": "wchest_17",
+        "title": "International Charity Gala",
+        "category": "Profit",
+        "text": "International Charity Gala. Collect $50 from every active player.",
+        "action": "collect_all_players",
+        "amount": 50
+    },
+    {
+        "id": "wchest_18",
+        "title": "Diplomatic Immunity #1",
+        "category": "Profit",
+        "text": "Diplomatic Immunity. Keep this card until needed or traded to leave Jail free.",
+        "action": "jail_free"
+    },
+    {
+        "id": "wchest_19",
+        "title": "Diplomatic Immunity #2",
+        "category": "Profit",
+        "text": "Diplomatic Immunity. Keep this card until needed or traded to leave Jail free.",
+        "action": "jail_free"
+    },
+    {
+        "id": "wchest_20",
+        "title": "International Aid Contribution",
+        "category": "Tax",
+        "text": "International Aid Contribution. Pay $50 to the Bank.",
+        "action": "tax",
+        "amount": 50
+    },
+    {
+        "id": "wchest_21",
+        "title": "Consular Processing Fee",
+        "category": "Tax",
+        "text": "Consular Processing Fee. Pay $75 to the Bank.",
+        "action": "tax",
+        "amount": 75
+    },
+    {
+        "id": "wchest_22",
+        "title": "Aviation Fuel Surcharge",
+        "category": "Tax",
+        "text": "Aviation Fuel Surcharge. Pay $100 to the Bank.",
+        "action": "tax",
+        "amount": 100
+    },
+    {
+        "id": "wchest_23",
+        "title": "Port Congestion Fee",
+        "category": "Tax",
+        "text": "Port Congestion Fee. Pay $100 to the Bank.",
+        "action": "tax",
+        "amount": 100
+    },
+    {
+        "id": "wchest_24",
+        "title": "Carbon Offset Levy",
+        "category": "Tax",
+        "text": "Carbon Offset Levy. Pay $125 to the Bank.",
+        "action": "tax",
+        "amount": 125
+    },
+    {
+        "id": "wchest_25",
+        "title": "Import Duty Assessment",
+        "category": "Tax",
+        "text": "Import Duty Assessment. Pay $150 to the Bank.",
+        "action": "tax",
+        "amount": 150
+    },
+    {
+        "id": "wchest_26",
+        "title": "Travel & Hospital Insurance",
+        "category": "Tax",
+        "text": "Travel & Hospital Insurance. Pay $175 to the Bank.",
+        "action": "tax",
+        "amount": 175
+    },
+    {
+        "id": "wchest_27",
+        "title": "Offshore Customs Audit",
+        "category": "Tax",
+        "text": "Offshore Customs Audit. Pay $225 to the Bank.",
+        "action": "tax",
+        "amount": 225
+    },
+    {
+        "id": "wchest_28",
+        "title": "Global Diplomatic Reception",
+        "category": "Tax",
+        "text": "Global Diplomatic Reception. Pay $40 to every active player.",
+        "action": "pay_all_players",
+        "amount": 40
+    },
+    {
+        "id": "wchest_29",
+        "title": "Sovereign Asset Tax",
+        "category": "Tax",
+        "text": "Sovereign Asset Tax. Pay $15 for every property you own.",
+        "action": "property_tax",
+        "amountPerProperty": 15
+    },
+    {
+        "id": "wchest_30",
+        "title": "Climate & City Maintenance",
+        "category": "Tax",
+        "text": "Climate & City Maintenance. Pay $60 per house and $200 per hotel.",
+        "action": "repairs",
+        "perHouse": 60,
+        "perHotel": 200
+    },
+    {
+        "id": "wchest_31",
+        "title": "Municipal Utility Repairs",
+        "category": "Tax",
+        "text": "Municipal Utility Repairs. Pay $50 per house and $175 per hotel.",
+        "action": "repairs",
+        "perHouse": 50,
+        "perHotel": 175
+    },
+    {
+        "id": "wchest_32",
+        "title": "Interpol Detention",
+        "category": "Tax",
+        "text": "Interpol Detention. Go directly to Jail. Do not pass GO, do not collect $300.",
+        "action": "jail"
+    }
+]

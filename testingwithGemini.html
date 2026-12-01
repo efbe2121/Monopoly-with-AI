@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monopoly Prime — Agent Master Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        'glow-cyan': '0 0 20px rgba(56, 189, 248, 0.35)',
+                        'glow-rose': '0 0 20px rgba(244, 63, 94, 0.35)',
+                        'glow-emerald': '0 0 20px rgba(16, 185, 129, 0.35)',
+                        'glow-amber': '0 0 20px rgba(245, 158, 11, 0.35)',
+                        'glow-purple': '0 0 24px rgba(168, 85, 247, 0.35)',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #06120e;
+            background-image: radial-gradient(circle at 50% 25%, #0d261d 0%, #06120e 70%);
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        /* 7x7 Monopoly Perimeter Grid */
+        .monopoly-board {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-rows: repeat(7, minmax(0, 1fr));
+            gap: 4px;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 780px;
+            margin: 0 auto;
+        }
+
+        /* Center Hub spans rows 2..6 and cols 2..6 */
+        .board-center {
+            grid-row: 2 / 7;
+            grid-column: 2 / 7;
+        }
+
+        /* Tile hover & active ring effects */
+        .board-tile {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+
+        .board-tile:hover {
+            transform: translateY(-1px);
+            z-index: 15;
+        }
+
+        /* Token hop animation */
+        @keyframes tokenBounce {
+
+            0%,
+            100% {
+                transform: translateY(0) scale(1);
+            }
+
+            50% {
+                transform: translateY(-5px) scale(1.12);
+            }
+        }
+
+        .token-active {
+            animation: tokenBounce 0.9s infinite ease-in-out;
+        }
+
+        /* Dice shake animation */
+        @keyframes diceRoll {
+            0% {
+                transform: rotate(0deg) scale(1);
+            }
+
+            25% {
+                transform: rotate(-16deg) scale(1.1);
+            }
+
+            50% {
+                transform: rotate(14deg) scale(0.95);
+            }
+
+            75% {
+                transform: rotate(-10deg) scale(1.08);
+            }
+
+            100% {
+                transform: rotate(0deg) scale(1);
+            }
+        }
+
+        .dice-rolling {
+            animation: diceRoll 0.45s ease-in-out infinite;
+        }
+
+        /* Floating speech bubble animation on board tiles */
+        @keyframes bubblePop {
+            0% {
+                opacity: 0;
+                transform: translateY(6px) scale(0.9);
+            }
+
+            12% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+
+            88% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-4px) scale(0.95);
+            }
+        }
+
+        .speech-bubble-float {
+            animation: bubblePop 5.2s ease-in-out forwards;
+        }
+
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.7);
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.9);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-[#06120e] text-slate-100 selection:bg-amber-500/30">
+
+    <!-- Top Navigation Header -->
+    <header
+        class="sticky top-0 z-30 border-b border-emerald-900/70 bg-[#050f0c]/90 backdrop-blur-md px-3 sm:px-6 py-2.5">
+        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand & Agent Master Badge -->
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-emerald-600 flex items-center justify-center shadow-glow-amber shrink-0">
+                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-amber-100">GEMINI MONOPOLY
+                        </h1>
+                        <span
+                            class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                            Agent Master Live
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-emerald-300/70 hidden sm:block">24-Tile Emerald Edition • Live Board Talk
+                        & Gemini 3 Flash Orchestration</p>
+                </div>
+            </div>
+
+            <!-- Right Controls: Jackpot, Sound, Rules, Master Console Toggle -->
+            <div class="flex items-center gap-2">
+                <div
+                    class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-800/80 text-xs">
+                    <span class="text-emerald-300/80">Free Parking Pot:</span>
+                    <span id="header-jackpot" class="font-mono font-bold text-amber-400">$100</span>
+                </div>
+
+                <button id="btn-sound" onclick="toggleSound()" title="Toggle Sound Effects"
+                    class="p-2 rounded-xl bg-emerald-950/90 hover:bg-emerald-900/80 border border-emerald-800/80 text-emerald-200 transition">
+                    <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" fill="none" stroke="currentColor"
+                        stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                </button>
+
+                <button onclick="openRulesModal()"
+                    class="px-3 py-1.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900/80 border border-emerald-800/80 text-xs font-medium text-emerald-200 transition">
+                    Rules
+                </button>
+
+                <button onclick="resetGame()"
+                    class="px-3 py-1.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900/80 border border-emerald-800/80 text-xs font-medium text-emerald-200 transition">
+                    New Game
+                </button>
+
+                <button id="btn-toggle-console" onclick="toggleMasterConsole()"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-xs font-semibold text-amber-200 transition shadow-glow-amber">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                    <span>Board Talk & Master</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main
+        class="flex-1 max-w-[1600px] w-full mx-auto p-2 sm:p-4 lg:p-5 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+        <!-- Left Sidebar: Players & Portfolio Roster (3 cols on xl) -->
+        <aside class="xl:col-span-3 flex flex-col gap-3 order-2 xl:order-1">
+            <div class="bg-[#091a14]/90 border border-emerald-800/70 rounded-2xl p-3.5 backdrop-blur-sm shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300/90">Players & Portfolios</h2>
+                    <span id="turn-counter-badge"
+                        class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-950 border border-emerald-800 text-amber-300">Round
+                        1</span>
+                </div>
+                <div id="players-roster" class="space-y-2.5">
+                    <!-- Dynamically populated player cards -->
+                </div>
+            </div>
+
+            <!-- Selected Tile Inspector Card -->
+            <div id="tile-inspector"
+                class="bg-[#091a14]/90 border border-emerald-800/70 rounded-2xl p-3.5 backdrop-blur-sm shadow-xl">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-300/90">Deed Inspector</span>
+                    <span class="text-[11px] text-emerald-400/70">Click any tile</span>
+                </div>
+                <div id="tile-inspector-content" class="text-xs text-slate-300">
+                    <p class="text-slate-400 italic">Select any property on the board to view rent tiers, monopoly
+                        bonus, and house/hotel costs.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center: 7x7 Monopoly Board (6 cols on xl) -->
+        <section class="xl:col-span-6 order-1 xl:order-2 flex flex-col items-center justify-center w-full">
+            <div id="monopoly-board"
+                class="monopoly-board bg-[#05100c] p-1.5 sm:p-2 rounded-2xl border-2 border-amber-500/35 shadow-2xl relative">
+                <!-- 24 Perimeter Tiles + Center Hub rendered dynamically -->
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Board Talk & Agent Master Comms Panel (3 cols on xl) -->
+        <aside id="master-console-panel" class="xl:col-span-3 order-3 flex flex-col gap-3">
+            <div
+                class="bg-[#091a14]/95 border border-amber-500/35 rounded-2xl p-3.5 shadow-2xl backdrop-blur-sm flex flex-col h-[780px] max-h-[82vh]">
+                <!-- Console Header -->
+                <div class="flex items-center justify-between pb-2.5 border-b border-emerald-800/70 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Board Talk & Master
+                        </h2>
+                    </div>
+                    <span id="llm-status-pill"
+                        class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        READY
+                    </span>
+                </div>
+
+                <!-- Tabs: Board Talk | Master Log | Agents | State JSON -->
+                <div
+                    class="grid grid-cols-4 gap-1 bg-[#050f0c] p-1 rounded-xl my-2 border border-emerald-900/80 shrink-0">
+                    <button onclick="switchConsoleTab('talk')" id="tab-btn-talk"
+                        class="py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-amber-500/25 text-amber-200 border border-amber-500/30 transition">
+                        💬 Talk
+                    </button>
+                    <button onclick="switchConsoleTab('thoughts')" id="tab-btn-thoughts"
+                        class="py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">
+                        🧠 Master
+                    </button>
+                    <button onclick="switchConsoleTab('personas')" id="tab-btn-personas"
+                        class="py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">
+                        🎭 Agents
+                    </button>
+                    <button onclick="switchConsoleTab('json')" id="tab-btn-json"
+                        class="py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">
+                        {} JSON
+                    </button>
+                </div>
+
+                <!-- Tab 0: Interactive Board Talk Stream & Composer -->
+                <div id="console-tab-talk" class="flex-1 flex flex-col min-h-0">
+                    <!-- Board Talk Chat Stream -->
+                    <div id="board-talk-stream" class="flex-1 overflow-y-auto space-y-2 pr-1 mb-2">
+                        <!-- Dynamically rendered Board Talk messages -->
+                    </div>
+
+                    <!-- Composer Box -->
+                    <div class="pt-2 border-t border-emerald-800/70 space-y-2 shrink-0">
+                        <!-- Target Recipient Selector Pills -->
+                        <div class="flex items-center gap-1 flex-wrap">
+                            <span class="text-[10px] text-emerald-300/70 font-semibold mr-0.5">To:</span>
+                            <button type="button" onclick="setTalkRecipient('all')" id="recipient-pill-all"
+                                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/50 transition">
+                                @All
+                            </button>
+                            <button type="button" onclick="setTalkRecipient('marcus')" id="recipient-pill-marcus"
+                                class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-rose-300 border border-slate-700 hover:border-rose-500/50 transition">
+                                🦈 @Marcus
+                            </button>
+                            <button type="button" onclick="setTalkRecipient('evelyn')" id="recipient-pill-evelyn"
+                                class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-emerald-300 border border-slate-700 hover:border-emerald-500/50 transition">
+                                📊 @Evelyn
+                            </button>
+                            <button type="button" onclick="setTalkRecipient('leo')" id="recipient-pill-leo"
+                                class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-amber-300 border border-slate-700 hover:border-amber-500/50 transition">
+                                🎲 @Leo
+                            </button>
+                        </div>
+
+                        <!-- One-Click Quick Banter Chips -->
+                        <div class="flex items-center gap-1 overflow-x-auto pb-1">
+                            <button type="button" onclick="sendQuickBanter('Pay up! 💸')"
+                                class="shrink-0 px-2 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-[10px] text-emerald-200 transition">
+                                Pay up! 💸
+                            </button>
+                            <button type="button" onclick="sendQuickBanter('Let\'s make a deal 🤝')"
+                                class="shrink-0 px-2 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-[10px] text-emerald-200 transition">
+                                Let's make a deal 🤝
+                            </button>
+                            <button type="button" onclick="sendQuickBanter('Hands off my color set!')"
+                                class="shrink-0 px-2 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-[10px] text-emerald-200 transition">
+                                Hands off my color set!
+                            </button>
+                            <button type="button" onclick="sendQuickBanter('You\'re going bankrupt soon 😈')"
+                                class="shrink-0 px-2 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-[10px] text-emerald-200 transition">
+                                Bankrupt soon 😈
+                            </button>
+                            <button type="button" onclick="sendQuickBanter('Bluffing!')"
+                                class="shrink-0 px-2 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-[10px] text-emerald-200 transition">
+                                Bluffing!
+                            </button>
+                        </div>
+
+                        <!-- Free-form Chat Input -->
+                        <form onsubmit="handleBoardTalkSubmit(event)" class="flex items-center gap-1.5">
+                            <input id="board-talk-input" type="text" maxlength="180" autocomplete="off"
+                                placeholder="Trash talk, bluff, or pitch a deal..."
+                                class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-[#050f0c] border border-emerald-800/90 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+                            <button id="btn-send-talk" type="submit"
+                                class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-xs font-extrabold text-slate-950 shadow transition shrink-0">
+                                Send
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tab 1: Strategic Thoughts Feed -->
+                <div id="console-tab-thoughts" class="hidden flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+                    <div class="p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/25 text-xs text-amber-200">
+                        <div class="font-bold text-[11px] text-amber-400 mb-0.5">SYSTEM INITIALIZED</div>
+                        Gemini Agent Master is online and controlling Marcus, Evelyn, and Leo. Roll the dice or start
+                        talking smack!
+                    </div>
+                </div>
+
+                <!-- Tab 2: Agent Persona Profiles -->
+                <div id="console-tab-personas" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-0">
+                    <div class="p-3 rounded-xl bg-rose-950/25 border border-rose-500/30">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-rose-400">🦈 Marcus — The Shark</span>
+                            <span
+                                class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">AGGRESSIVE</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Buys aggressively even at low cash reserves. Targets high-rent Red & Dark Blue properties,
+                            builds fast, and uses confident trash-talk to pressure rivals.
+                        </p>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-emerald-950/25 border border-emerald-500/30">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-emerald-400">📊 Evelyn — The Actuary</span>
+                            <span
+                                class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">CALCULATED</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Strict risk-manager. Protects a $350 cash reserve floor, targets high-ROI Orange & Light
+                            Blue sets, and only trades when net monopoly equity rises.
+                        </p>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-amber-950/25 border border-amber-500/30">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-amber-400">🎲 Leo — The Wildcard</span>
+                            <span
+                                class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">CHAOTIC</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Obsessed with Railroads and unpredictable gambits. Proposes creative multi-asset trades and
+                            keeps the table guessing with witty banter.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Live JSON State Inspector -->
+                <div id="console-tab-json" class="hidden flex-1 flex flex-col min-h-0">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-mono text-slate-400">Payload sent to Gemini API</span>
+                        <button onclick="copyStateJson()"
+                            class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-emerald-200 transition">
+                            Copy JSON
+                        </button>
+                    </div>
+                    <pre id="raw-json-viewer"
+                        class="flex-1 overflow-auto p-2.5 rounded-xl bg-[#050f0c] border border-emerald-900 text-[10px] font-mono text-amber-300 leading-relaxed"></pre>
+                </div>
+
+                <!-- Optional API Key Override Footer -->
+                <div class="mt-2 pt-2 border-t border-emerald-800/70 shrink-0">
+                    <details class="text-[11px] text-slate-400">
+                        <summary class="cursor-pointer hover:text-amber-200 font-medium select-none">API Configuration
+                            (Optional)</summary>
+                        <div class="mt-2 space-y-1.5">
+                            <p class="text-[10px] text-slate-500">Leave blank in Canvas (auto-injected). Paste a Gemini
+                                API key only if running standalone.</p>
+                            <input id="custom-api-key" type="password" placeholder="AIzaSy... (optional)"
+                                class="w-full px-2.5 py-1.5 rounded-lg bg-[#050f0c] border border-emerald-800 text-xs text-slate-200 focus:outline-none focus:border-amber-400" />
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Propose Trade Modal -->
+    <div id="trade-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4">
+        <div
+            class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-white">Propose Trade to AI Agent</h3>
+                    <p class="text-xs text-slate-400">The Gemini Agent Master will evaluate your offer in-character.</p>
+                </div>
+                <button onclick="closeTradeModal()"
+                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Select AI Opponent -->
+            <div class="mt-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">1. Choose Trading
+                    Partner</label>
+                <div id="trade-partner-selector" class="grid grid-cols-3 gap-2">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Two-Column Offer vs Request -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                <!-- You Give -->
+                <div class="bg-slate-950/80 border border-cyan-500/30 rounded-xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-cyan-400">You Offer</span>
+                        <span id="trade-human-cash-avail" class="text-[11px] font-mono text-slate-400">Max: $1200</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="block text-[11px] text-slate-400 mb-1">Cash ($)</label>
+                        <input id="trade-offer-cash" type="number" min="0" step="25" value="0"
+                            class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Your Properties</label>
+                    <div id="trade-human-props" class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                        <!-- Checkboxes -->
+                    </div>
+                </div>
+
+                <!-- You Request -->
+                <div class="bg-slate-950/80 border border-purple-500/30 rounded-xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="trade-target-label" class="text-xs font-bold text-purple-400">You Request</span>
+                        <span id="trade-ai-cash-avail" class="text-[11px] font-mono text-slate-400">Max: $1200</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="block text-[11px] text-slate-400 mb-1">Cash ($)</label>
+                        <input id="trade-request-cash" type="number" min="0" step="25" value="0"
+                            class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-purple-500" />
+                    </div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Their Properties</label>
+                    <div id="trade-ai-props" class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                        <!-- Checkboxes -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="trade-validation-msg" class="mt-3 text-xs text-rose-400 hidden"></div>
+
+            <div class="mt-5 flex items-center justify-end gap-2">
+                <button onclick="closeTradeModal()"
+                    class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+                    Cancel
+                </button>
+                <button id="btn-submit-trade" onclick="submitHumanTrade()"
+                    class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-xs font-bold text-white shadow-lg transition">
+                    Send Offer to Agent Master
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Build House Modal -->
+    <div id="build-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-[#091a14] border border-amber-500/35 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-emerald-800/70">
+                <h3 class="text-base font-extrabold text-amber-200">Develop Properties (Houses & Hotels)</h3>
+                <button onclick="closeBuildModal()"
+                    class="p-1.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-slate-300">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300 mt-2">Own both properties in a color group to build up to 4 houses and a
+                Hotel (level 5) to skyrocket rent!</p>
+            <div id="build-list" class="mt-3 space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+            <div class="mt-4 flex justify-end">
+                <button onclick="closeBuildModal()"
+                    class="px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-xs font-semibold text-white">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="rules-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-[#091a14] border border-amber-500/35 rounded-2xl max-w-lg w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-emerald-800/70">
+                <h3 class="text-base font-extrabold text-amber-200">Gemini Monopoly — Quick Rules</h3>
+                <button onclick="closeRulesModal()"
+                    class="p-1.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-slate-300">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <ul class="mt-3 space-y-2 text-xs text-slate-300 leading-relaxed list-disc pl-4">
+                <li><strong>Objective:</strong> Bankrupt your 3 AI rivals or hold the highest net worth when only one
+                    tycoon remains!</li>
+                <li><strong>Starting Cash:</strong> Every player starts with <strong>$1,500</strong>. Pass or land on
+                    <strong>GO</strong> to collect <strong>+$200</strong>.</li>
+                <li><strong>2-Lot Monopolies & Hotels:</strong> Each of the 6 color sets has 2 properties. Own both for
+                    <strong>2× base rent</strong>, then build up to 4 houses + a Hotel (1H = 3×, 2H = 5×, 3H = 8×, 4H =
+                    11×, 🏨 Hotel = 15×).</li>
+                <li><strong>Railroads:</strong> Rent is <strong>$50</strong> if 1 is owned, or <strong>$120</strong> if
+                    both are owned by the same player.</li>
+                <li><strong>Free Parking Jackpot:</strong> Income Tax and Luxury Tax payments go into the Free Parking
+                    pot. Land on Free Parking to claim it all!</li>
+                <li><strong>Live Board Talk:</strong> Trash-talk, bluff, or pitch alliances in the Board Talk panel
+                    anytime. Marcus, Evelyn, and Leo remember what you say during their turns and trade evaluations!
+                </li>
+            </ul>
+            <div class="mt-4 flex justify-end">
+                <button onclick="closeRulesModal()"
+                    class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-extrabold text-slate-950">
+                    Got It
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+        <div class="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl">
+            <div
+                class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">
+                🏆
+            </div>
+            <h2 id="winner-title" class="text-xl font-extrabold text-white">Victory!</h2>
+            <p id="winner-subtitle" class="text-xs text-slate-300 mt-1.5 leading-relaxed"></p>
+            <div id="final-standings" class="mt-4 space-y-1.5 text-left"></div>
+            <button onclick="resetGame()"
+                class="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-xs font-bold text-white shadow-lg">
+                Play Another Match
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Pill -->
+    <div id="toast-banner"
+        class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-800 border border-slate-600 text-xs font-semibold text-white shadow-2xl">
+    </div>
+
+    <script>
+        // ============================================================================
+        // 1. BOARD DEFINITION (24 Tiles mapped onto 7x7 Perimeter Grid — 6x2 Color Sets)
+        // ============================================================================
+        const COLOR_STYLES = {
+            brown: { bg: 'bg-amber-900', border: 'border-amber-700', text: 'text-amber-200', label: 'Brown' },
+            lightblue: { bg: 'bg-sky-500', border: 'border-sky-400', text: 'text-sky-950', label: 'Light Blue' },
+            pink: { bg: 'bg-pink-500', border: 'border-pink-400', text: 'text-pink-950', label: 'Pink' },
+            orange: { bg: 'bg-orange-500', border: 'border-orange-400', text: 'text-orange-950', label: 'Orange' },
+            red: { bg: 'bg-red-600', border: 'border-red-400', text: 'text-red-50', label: 'Red' },
+            darkblue: { bg: 'bg-blue-700', border: 'border-blue-500', text: 'text-blue-50', label: 'Dark Blue' },
+            railroad: { bg: 'bg-slate-600', border: 'border-slate-400', text: 'text-slate-100', label: 'Railroad' }
+        };
+
+        const BOARD_TILES = [
+            // Bottom Row (Right to Left: 0 -> 6)
+            { id: 0, row: 7, col: 7, type: 'go', name: 'GO', short: 'GO', subtitle: 'Collect $200' },
+            { id: 1, row: 7, col: 6, type: 'property', name: 'Mediterranean Ave', short: 'Mediterr.', color: 'brown', price: 60, rent: 8, houseCost: 50 },
+            { id: 2, row: 7, col: 5, type: 'property', name: 'Baltic Ave', short: 'Baltic', color: 'brown', price: 80, rent: 12, houseCost: 50 },
+            { id: 3, row: 7, col: 4, type: 'tax', name: 'Income Tax', short: 'Income Tax', amount: 150 },
+            { id: 4, row: 7, col: 3, type: 'railroad', name: 'Reading Railroad', short: 'Reading RR', color: 'railroad', price: 200, rent: 50 },
+            { id: 5, row: 7, col: 2, type: 'property', name: 'Oriental Ave', short: 'Oriental', color: 'lightblue', price: 100, rent: 15, houseCost: 50 },
+            { id: 6, row: 7, col: 1, type: 'jail', name: 'JAIL', short: 'JAIL', subtitle: 'Just Visiting' },
+
+            // Left Column (Bottom to Top: 7 -> 11)
+            { id: 7, row: 6, col: 1, type: 'property', name: 'Connecticut Ave', short: 'Connect.', color: 'lightblue', price: 120, rent: 18, houseCost: 50 },
+            { id: 8, row: 5, col: 1, type: 'chest', name: 'Community Chest', short: 'CHEST', subtitle: 'Bonus Card' },
+            { id: 9, row: 4, col: 1, type: 'chance', name: 'Chance', short: 'CHANCE', subtitle: 'Draw Card' },
+            { id: 10, row: 3, col: 1, type: 'property', name: 'St. Charles Place', short: 'St. Charles', color: 'pink', price: 140, rent: 22, houseCost: 100 },
+            { id: 11, row: 2, col: 1, type: 'property', name: 'Virginia Ave', short: 'Virginia', color: 'pink', price: 160, rent: 26, houseCost: 100 },
+
+            // Top Row (Left to Right: 12 -> 18)
+            { id: 12, row: 1, col: 1, type: 'parking', name: 'FREE PARKING', short: 'PARKING', subtitle: 'Claim Pot' },
+            { id: 13, row: 1, col: 2, type: 'property', name: 'St. James Place', short: 'St. James', color: 'orange', price: 180, rent: 30, houseCost: 100 },
+            { id: 14, row: 1, col: 3, type: 'property', name: 'New York Ave', short: 'New York', color: 'orange', price: 200, rent: 34, houseCost: 100 },
+            { id: 15, row: 1, col: 4, type: 'railroad', name: 'Short Line RR', short: 'Short Line', color: 'railroad', price: 200, rent: 50 },
+            { id: 16, row: 1, col: 5, type: 'property', name: 'Kentucky Ave', short: 'Kentucky', color: 'red', price: 220, rent: 38, houseCost: 150 },
+            { id: 17, row: 1, col: 6, type: 'property', name: 'Illinois Ave', short: 'Illinois', color: 'red', price: 250, rent: 44, houseCost: 150 },
+            { id: 18, row: 1, col: 7, type: 'gotojail', name: 'GO TO JAIL', short: 'TO JAIL', subtitle: 'Go Directly' },
+
+            // Right Column (Top to Bottom: 19 -> 23)
+            { id: 19, row: 2, col: 7, type: 'chest', name: 'Community Chest', short: 'CHEST', subtitle: 'Bonus Card' },
+            { id: 20, row: 3, col: 7, type: 'chance', name: 'Chance', short: 'CHANCE', subtitle: 'Draw Card' },
+            { id: 21, row: 4, col: 7, type: 'property', name: 'Park Place', short: 'Park Place', color: 'darkblue', price: 350, rent: 65, houseCost: 200 },
+            { id: 22, row: 5, col: 7, type: 'tax', name: 'Luxury Tax', short: 'Luxury Tax', amount: 100 },
+            { id: 23, row: 6, col: 7, type: 'property', name: 'Boardwalk', short: 'Boardwalk', color: 'darkblue', price: 400, rent: 85, houseCost: 200 }
+        ];
+
+        const CHANCE_CARDS = [
+            { text: 'Advance to GO! Collect $200.', action: 'goto', target: 0, collectGo: true },
+            { text: 'AI Startup IPO pays dividends! Collect $120.', action: 'cash', amount: 120 },
+            { text: 'Speeding in the fast lane! Pay $60 fine to Free Parking.', action: 'tax', amount: 60 },
+            { text: 'Take a VIP trip to Boardwalk!', action: 'goto', target: 23, collectGo: true },
+            { text: 'Hop aboard Reading Railroad!', action: 'goto', target: 4, collectGo: true },
+            { text: 'Property tax audit! Pay $35 per house/hotel you own.', action: 'repairs', perHouse: 35 },
+            { text: 'Tax refund error in your favor! Collect $90.', action: 'cash', amount: 90 },
+            { text: 'Go directly to Jail! Do not pass GO.', action: 'jail' },
+            { text: 'Advance to Illinois Ave for a power lunch.', action: 'goto', target: 17, collectGo: true },
+            { text: 'Won a high-stakes chess wager! Collect $75.', action: 'cash', amount: 75 }
+        ];
+
+        // ============================================================================
+        // 2. GAME STATE & AGENT PERSONAS
+        // ============================================================================
+        let gameState = null;
+        let soundEnabled = true;
+        let audioCtx = null;
+        let selectedTileId = 23;
+        let selectedTradePartnerId = 'marcus';
+        let selectedTalkRecipient = 'all';
+        let activeSpeechBubbles = {}; // agentId -> { text: string, expiresAt: number }
+
+        function createInitialState() {
+            return {
+                round: 1,
+                currentPlayerIndex: 0,
+                turnPhase: 'PRE_ROLL', // PRE_ROLL | MOVING | LANDED | AI_THINKING | AWAITING_HUMAN_TRADE | GAME_OVER
+                dice: [3, 4],
+                doublesCount: 0,
+                freeParkingPot: 100,
+                pendingTrade: null,
+                players: [
+                    {
+                        id: 'human',
+                        name: 'You',
+                        role: 'Human Tycoon',
+                        isAI: false,
+                        avatar: '🎩',
+                        colorHex: '#38bdf8',
+                        badgeBg: 'bg-cyan-500',
+                        borderClass: 'border-cyan-500/50',
+                        textClass: 'text-cyan-400',
+                        cash: 1500,
+                        pos: 0,
+                        inJail: false,
+                        jailTurns: 0,
+                        bankrupt: false
+                    },
+                    {
+                        id: 'marcus',
+                        name: 'Marcus',
+                        role: 'The Shark',
+                        isAI: true,
+                        avatar: '🦈',
+                        colorHex: '#f43f5e',
+                        badgeBg: 'bg-rose-500',
+                        borderClass: 'border-rose-500/50',
+                        textClass: 'text-rose-400',
+                        personaPrompt: 'Aggressive, bold real-estate shark. Buys almost everything he lands on, favors high-rent Red/Dark Blue lots, builds aggressively, and speaks with confident Wall Street swagger.',
+                        cash: 1500,
+                        pos: 0,
+                        inJail: false,
+                        jailTurns: 0,
+                        bankrupt: false
+                    },
+                    {
+                        id: 'evelyn',
+                        name: 'Evelyn',
+                        role: 'The Actuary',
+                        isAI: true,
+                        avatar: '📊',
+                        colorHex: '#10b981',
+                        badgeBg: 'bg-emerald-500',
+                        borderClass: 'border-emerald-500/50',
+                        textClass: 'text-emerald-400',
+                        personaPrompt: 'Analytical risk-actuary. Strictly protects a $350 cash reserve floor, targets high-ROI Orange/Light Blue sets, and speaks calmly with probability and ROI metaphors.',
+                        cash: 1500,
+                        pos: 0,
+                        inJail: false,
+                        jailTurns: 0,
+                        bankrupt: false
+                    },
+                    {
+                        id: 'leo',
+                        name: 'Leo',
+                        role: 'The Wildcard',
+                        isAI: true,
+                        avatar: '🎲',
+                        colorHex: '#f59e0b',
+                        badgeBg: 'bg-amber-500',
+                        borderClass: 'border-amber-500/50',
+                        textClass: 'text-amber-400',
+                        personaPrompt: 'Unpredictable gambler and transit collector. Loves Railroads, makes surprising creative trade offers, and drops witty, playful table-talk.',
+                        cash: 1500,
+                        pos: 0,
+                        inJail: false,
+                        jailTurns: 0,
+                        bankrupt: false
+                    }
+                ],
+                ownership: {}, // tileId -> { ownerId: string, houses: number (1..4 = houses, 5 = Hotel) }
+                feed: [
+                    {
+                        sender: 'Agent Master',
+                        color: 'text-amber-300',
+                        avatar: '🧠',
+                        text: 'Welcome to the table! Everyone starts with $1,500. Roll the dice or jump into Board Talk!'
+                    }
+                ],
+                boardTalkHistory: [
+                    {
+                        senderId: 'marcus',
+                        senderName: 'Marcus',
+                        avatar: '🦈',
+                        colorClass: 'text-rose-400',
+                        target: 'all',
+                        text: 'Hope you brought deep pockets today—Boardwalk already has my name on it.'
+                    },
+                    {
+                        senderId: 'evelyn',
+                        senderName: 'Evelyn',
+                        avatar: '📊',
+                        colorClass: 'text-emerald-400',
+                        target: 'all',
+                        text: 'Overconfidence has a 74% bankruptcy rate, Marcus. Let the numbers talk.'
+                    }
+                ],
+                masterLogs: []
+            };
+        }
+
+        // ============================================================================
+        // 3. SYNTHESIZED SOUND EFFECTS (Web Audio API - Zero External URLs)
+        // ============================================================================
+        function playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.08) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) { /* Ignore audio errors */ }
+        }
+
+        function playDiceSound() {
+            playTone(280, 0.07, 'triangle', 0.09);
+            setTimeout(() => playTone(360, 0.07, 'triangle', 0.09), 70);
+            setTimeout(() => playTone(440, 0.1, 'triangle', 0.09), 140);
+        }
+
+        function playCoinSound() {
+            playTone(880, 0.09, 'sine', 0.08);
+            setTimeout(() => playTone(1174.66, 0.18, 'sine', 0.09), 80);
+        }
+
+        function playAlertSound() {
+            playTone(220, 0.15, 'sawtooth', 0.06);
+            setTimeout(() => playTone(180, 0.22, 'sawtooth', 0.06), 120);
+        }
+
+        function playChatChime() {
+            playTone(660, 0.08, 'sine', 0.05);
+            setTimeout(() => playTone(880, 0.11, 'sine', 0.05), 70);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            showToast(soundEnabled ? 'Sound effects enabled' : 'Sound effects muted');
+        }
+
+        // ============================================================================
+        // 4. PROPERTY & RENT CALCULATIONS
+        // ============================================================================
+        function getGroupTiles(color) {
+            return BOARD_TILES.filter(t => t.color === color);
+        }
+
+        function hasFullColorSet(playerId, color) {
+            if (!color || color === 'railroad') return false;
+            const group = getGroupTiles(color);
+            return group.every(t => gameState.ownership[t.id]?.ownerId === playerId);
+        }
+
+        function calculateRent(tile) {
+            const own = gameState.ownership[tile.id];
+            if (!own) return 0;
+            if (tile.type === 'railroad') {
+                const rrOwned = BOARD_TILES.filter(t => t.type === 'railroad' && gameState.ownership[t.id]?.ownerId === own.ownerId).length;
+                return rrOwned >= 2 ? 120 : 50;
+            }
+            if (tile.type === 'property') {
+                const houses = own.houses || 0;
+                if (houses === 1) return tile.rent * 3;
+                if (houses === 2) return tile.rent * 5;
+                if (houses === 3) return tile.rent * 8;
+                if (houses === 4) return tile.rent * 11;
+                if (houses >= 5) return tile.rent * 15; // Hotel
+                if (hasFullColorSet(own.ownerId, tile.color)) return tile.rent * 2;
+                return tile.rent;
+            }
+            return 0;
+        }
+
+        function formatBuildingLabel(houses) {
+            if (!houses || houses <= 0) return '0 Houses';
+            if (houses >= 5) return '🏨 Hotel';
+            return `${houses} House${houses > 1 ? 's' : ''}`;
+        }
+
+        function formatBuildingIcons(houses) {
+            if (!houses || houses <= 0) return '';
+            if (houses >= 5) return '🏨';
+            return '🏠'.repeat(houses);
+        }
+
+        function getPlayerNetWorth(player) {
+            let total = player.cash;
+            for (const [tileIdStr, own] of Object.entries(gameState.ownership)) {
+                if (own.ownerId === player.id) {
+                    const tile = BOARD_TILES[Number(tileIdStr)];
+                    total += tile.price + (own.houses || 0) * (tile.houseCost || 0);
+                }
+            }
+            return total;
+        }
+
+        function getPlayerOwnedTiles(playerId) {
+            return BOARD_TILES.filter(t => gameState.ownership[t.id]?.ownerId === playerId);
+        }
+
+        function getBuildableTilesForPlayer(playerId) {
+            return getPlayerOwnedTiles(playerId).filter(t => {
+                if (t.type !== 'property') return false;
+                const own = gameState.ownership[t.id];
+                return hasFullColorSet(playerId, t.color) && (own.houses || 0) < 5;
+            });
+        }
+
+        // ============================================================================
+        // 5. GEMINI "AGENT MASTER" ORCHESTRATOR & INTERACTIVE BOARD TALK
+        // ============================================================================
+        function getRecentBoardTalkSummary(limit = 6) {
+            return (gameState.boardTalkHistory || []).slice(-limit).map(m => ({
+                from: m.senderName,
+                to: m.target === 'all' ? 'Everyone' : m.target,
+                message: m.text
+            }));
+        }
+
+        function buildCompactGameStateForLLM(activeAiPlayer) {
+            return {
+                round: gameState.round,
+                freeParkingPot: gameState.freeParkingPot,
+                recentBoardTalk: getRecentBoardTalkSummary(6),
+                activeAgent: {
+                    id: activeAiPlayer.id,
+                    name: activeAiPlayer.name,
+                    archetype: activeAiPlayer.role,
+                    persona: activeAiPlayer.personaPrompt,
+                    cash: activeAiPlayer.cash,
+                    position: activeAiPlayer.pos,
+                    landedTile: BOARD_TILES[activeAiPlayer.pos],
+                    ownedProperties: getPlayerOwnedTiles(activeAiPlayer.id).map(t => ({
+                        id: t.id,
+                        name: t.name,
+                        color: t.color,
+                        developmentLevel: gameState.ownership[t.id]?.houses || 0,
+                        hasMonopoly: hasFullColorSet(activeAiPlayer.id, t.color)
+                    }))
+                },
+                otherPlayers: gameState.players
+                    .filter(p => p.id !== activeAiPlayer.id && !p.bankrupt)
+                    .map(p => ({
+                        id: p.id,
+                        name: p.name,
+                        cash: p.cash,
+                        ownedProperties: getPlayerOwnedTiles(p.id).map(t => ({
+                            id: t.id,
+                            name: t.name,
+                            color: t.color,
+                            price: t.price,
+                            developmentLevel: gameState.ownership[t.id]?.houses || 0
+                        }))
+                    })),
+                availableActions: {
+                    canBuyLandedTile: canCurrentPlayerBuyLandedTile(),
+                    landedTilePrice: BOARD_TILES[activeAiPlayer.pos]?.price || 0,
+                    buildableTileIds: getBuildableTilesForPlayer(activeAiPlayer.id)
+                        .filter(t => activeAiPlayer.cash >= t.houseCost)
+                        .map(t => ({ id: t.id, name: t.name, houseCost: t.houseCost, currentLevel: gameState.ownership[t.id]?.houses || 0 }))
+                }
+            };
+        }
+
+        async function callGeminiWithRetry(payload, maxRetries = 2) {
+            const customKey = document.getElementById('custom-api-key')?.value?.trim() || '';
+            const apiKey = customKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 12000);
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('Empty candidate response');
+                    return JSON.parse(text);
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function orchestrateAiTurnWithAgentMaster(aiPlayer) {
+            setLlmStatus('THINKING', true);
+            const compactState = buildCompactGameStateForLLM(aiPlayer);
+            updateJsonViewer(compactState);
+
+            const systemInstruction = `You are the "Agent Master" orchestrating three distinct AI opponents in a streamlined 24-tile Monopoly game.
+You embody and control ${aiPlayer.name} (${aiPlayer.role}): ${aiPlayer.personaPrompt}
+
+Analyze the provided game state JSON (including recentBoardTalk from the Human and other agents) and decide ${aiPlayer.name}'s optimal, in-character actions for this turn:
+1. "buy": true ONLY if availableActions.canBuyLandedTile is true and purchasing aligns with ${aiPlayer.name}'s persona and cash buffer.
+2. "buildTileId": pick ONE tile ID from availableActions.buildableTileIds to build a house/hotel on if affordable and strategic, otherwise null.
+3. "proposeTrade": boolean (true at most 30% of turns when a smart trade exists to complete a color set or collect a Railroad). If true, fill "tradeOffer" using ONLY valid property IDs owned by the respective players (never trade tiles that have houses/hotel > 0).
+4. "tableTalk": 1 punchy, entertaining sentence spoken aloud by ${aiPlayer.name} to the table (referencing recent Board Talk banter if relevant!).
+5. "masterThought": 1 concise strategic explanation from you (the Agent Master) explaining why you directed ${aiPlayer.name} to make this move.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: JSON.stringify(compactState) }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            buy: { type: "BOOLEAN" },
+                            buildTileId: { type: "INTEGER", nullable: true },
+                            proposeTrade: { type: "BOOLEAN" },
+                            tradeOffer: {
+                                type: "OBJECT",
+                                nullable: true,
+                                properties: {
+                                    targetPlayerId: { type: "STRING" },
+                                    offerPropertyIds: { type: "ARRAY", items: { type: "INTEGER" } },
+                                    offerCash: { type: "INTEGER" },
+                                    requestPropertyIds: { type: "ARRAY", items: { type: "INTEGER" } },
+                                    requestCash: { type: "INTEGER" }
+                                }
+                            },
+                            tableTalk: { type: "STRING" },
+                            masterThought: { type: "STRING" }
+                        },
+                        required: ["buy", "buildTileId", "proposeTrade", "tableTalk", "masterThought"]
+                    }
+                }
+            };
+
+            try {
+                const decision = await callGeminiWithRetry(payload);
+                setLlmStatus('ONLINE', false);
+                return decision;
+            } catch (e) {
+                setLlmStatus('FALLBACK', false);
+                return runFallbackAiTurnLogic(aiPlayer);
+            }
+        }
+
+        async function evaluateHumanTradeWithAgentMaster(targetAi, offer) {
+            setLlmStatus('EVALUATING', true);
+            const tradeContext = {
+                evaluatorAgent: {
+                    id: targetAi.id,
+                    name: targetAi.name,
+                    archetype: targetAi.role,
+                    persona: targetAi.personaPrompt,
+                    cash: targetAi.cash,
+                    ownedProperties: getPlayerOwnedTiles(targetAi.id).map(t => ({
+                        id: t.id, name: t.name, color: t.color, price: t.price
+                    }))
+                },
+                recentBoardTalk: getRecentBoardTalkSummary(5),
+                humanProposer: {
+                    cash: gameState.players[0].cash,
+                    ownedProperties: getPlayerOwnedTiles('human').map(t => ({
+                        id: t.id, name: t.name, color: t.color, price: t.price
+                    }))
+                },
+                proposedTrade: {
+                    humanGivesCash: offer.offerCash,
+                    humanGivesProperties: offer.offerPropertyIds.map(id => BOARD_TILES[id]),
+                    aiGivesCash: offer.requestCash,
+                    aiGivesProperties: offer.requestPropertyIds.map(id => BOARD_TILES[id])
+                }
+            };
+            updateJsonViewer(tradeContext);
+
+            const systemInstruction = `You are the "Agent Master" deciding whether ${targetAi.name} (${targetAi.role}: ${targetAi.personaPrompt}) accepts or rejects a trade proposed by the Human player.
+Evaluate net asset value, color-set monopoly completion, cash safety, recentBoardTalk context, and ${targetAi.name}'s personality.
+Return JSON with:
+- "accept": boolean
+- "tableTalk": 1 lively, in-character response from ${targetAi.name} accepting or declining the deal.
+- "masterThought": 1 concise strategic note from the Agent Master explaining the valuation math and persona reasoning.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: JSON.stringify(tradeContext) }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            accept: { type: "BOOLEAN" },
+                            tableTalk: { type: "STRING" },
+                            masterThought: { type: "STRING" }
+                        },
+                        required: ["accept", "tableTalk", "masterThought"]
+                    }
+                }
+            };
+
+            try {
+                const result = await callGeminiWithRetry(payload);
+                setLlmStatus('ONLINE', false);
+                return result;
+            } catch (e) {
+                setLlmStatus('FALLBACK', false);
+                return runFallbackTradeEvaluation(targetAi, offer);
+            }
+        }
+
+        // Resilient deterministic fallback when offline or rate-limited
+        function runFallbackAiTurnLogic(aiPlayer) {
+            const tile = BOARD_TILES[aiPlayer.pos];
+            const canBuy = canCurrentPlayerBuyLandedTile();
+            let buy = false;
+
+            if (canBuy) {
+                if (aiPlayer.id === 'marcus') {
+                    buy = aiPlayer.cash - tile.price >= 60;
+                } else if (aiPlayer.id === 'evelyn') {
+                    buy = aiPlayer.cash - tile.price >= 350 || hasPotentialSet(aiPlayer.id, tile.color);
+                } else {
+                    buy = tile.type === 'railroad' ? aiPlayer.cash >= tile.price : (aiPlayer.cash - tile.price >= 140 && Math.random() > 0.25);
+                }
+            }
+
+            const buildable = getBuildableTilesForPlayer(aiPlayer.id).filter(t => {
+                const reserve = aiPlayer.id === 'evelyn' ? 350 : 120;
+                return aiPlayer.cash - (buy ? tile.price : 0) - t.houseCost >= reserve;
+            });
+            const buildTileId = buildable.length > 0 ? buildable[0].id : null;
+
+            const quips = {
+                marcus: buy ? `I'll take ${tile.name}. Empire building waits for no one.` : `Keeping my powder dry for bigger prey.`,
+                evelyn: buy ? `Expected ROI on ${tile.name} exceeds my threshold. Acquired.` : `Preserving my $350 liquidity buffer for optimal variance protection.`,
+                leo: buy ? `Ooh, ${tile.name} looks shiny! Put it on my tab.` : `Passing on this one—feeling lucky on the next roll!`
+            };
+
+            return {
+                buy,
+                buildTileId,
+                proposeTrade: false,
+                tradeOffer: null,
+                tableTalk: quips[aiPlayer.id] || 'Making my move.',
+                masterThought: `[Fallback Heuristic] Directed ${aiPlayer.name} (${aiPlayer.role}) based on reserve threshold and color synergy.`
+            };
+        }
+
+        function hasPotentialSet(playerId, color) {
+            if (!color || color === 'railroad') return false;
+            const group = getGroupTiles(color);
+            const ownedCount = group.filter(t => gameState.ownership[t.id]?.ownerId === playerId).length;
+            return ownedCount >= group.length - 1;
+        }
+
+        function runFallbackTradeEvaluation(targetAi, offer) {
+            const incomingValue = offer.offerCash + offer.offerPropertyIds.reduce((s, id) => s + BOARD_TILES[id].price, 0);
+            const outgoingValue = offer.requestCash + offer.requestPropertyIds.reduce((s, id) => s + BOARD_TILES[id].price, 0);
+            const completesSet = offer.offerPropertyIds.some(id => hasPotentialSet(targetAi.id, BOARD_TILES[id].color));
+            const ratio = outgoingValue === 0 ? 2 : incomingValue / outgoingValue;
+            const accept = completesSet ? ratio >= 0.9 : ratio >= 1.15;
+
+            return {
+                accept,
+                tableTalk: accept
+                    ? `You've got yourself a deal! Pleasure doing business.`
+                    : `Nice try, but the numbers don't work in my favor.`,
+                masterThought: `[Fallback Valuation] Evaluated trade ratio (${ratio.toFixed(2)}x) for ${targetAi.name}.`
+            };
+        }
+
+        // ============================================================================
+        // 5B. LIVE BOARD TALK SYSTEM (Human <-> AI Agents via Agent Master)
+        // ============================================================================
+        function setTalkRecipient(recipientId) {
+            selectedTalkRecipient = recipientId;
+            ['all', 'marcus', 'evelyn', 'leo'].forEach(id => {
+                const btn = document.getElementById(`recipient-pill-${id}`);
+                if (!btn) return;
+                if (id === recipientId) {
+                    btn.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/50 transition';
+                } else {
+                    const colorText = id === 'marcus' ? 'text-rose-300' : id === 'evelyn' ? 'text-emerald-300' : id === 'leo' ? 'text-amber-300' : 'text-slate-300';
+                    btn.className = `px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 ${colorText} border border-slate-700 hover:border-amber-500/40 transition`;
+                }
+            });
+        }
+
+        function sendQuickBanter(phrase) {
+            const input = document.getElementById('board-talk-input');
+            if (!input) return;
+            input.value = phrase;
+            handleBoardTalkSubmit(new Event('submit'));
+        }
+
+        async function handleBoardTalkSubmit(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById('board-talk-input');
+            const btn = document.getElementById('btn-send-talk');
+            const rawText = input?.value?.trim();
+            if (!rawText) return;
+
+            input.value = '';
+            btn.disabled = true;
+            btn.textContent = '...';
+
+            const targetId = selectedTalkRecipient;
+            appendBoardTalkMessage({
+                senderId: 'human',
+                senderName: 'You',
+                avatar: '🎩',
+                colorClass: 'text-cyan-400',
+                target: targetId,
+                text: rawText
+            });
+            playChatChime();
+
+            try {
+                const result = await generateBoardTalkRepliesWithAgentMaster(rawText, targetId);
+                if (result.masterCommentary) {
+                    addMasterThoughtLog(
+                        { name: 'Board Talk Analysis', avatar: '💬', borderClass: 'border-amber-500/40', textClass: 'text-amber-300' },
+                        result.masterCommentary
+                    );
+                }
+
+                const replies = (result.replies || []).slice(0, 2);
+                for (const rep of replies) {
+                    const agent = gameState.players.find(p => p.id === rep.agentId && p.isAI && !p.bankrupt);
+                    if (!agent || !rep.message) continue;
+                    await sleep(320);
+                    appendBoardTalkMessage({
+                        senderId: agent.id,
+                        senderName: agent.name,
+                        avatar: agent.avatar,
+                        colorClass: agent.textClass,
+                        target: 'human',
+                        text: rep.message
+                    });
+                    triggerFloatingSpeechBubble(agent.id, rep.message);
+                    addFeedMessage(`${agent.name} (${agent.role})`, agent.textClass, agent.avatar, `"${rep.message}"`);
+                    playChatChime();
+                }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send';
+            }
+        }
+
+        async function generateBoardTalkRepliesWithAgentMaster(humanMessage, targetId) {
+            setLlmStatus('BANTER', true);
+            const activeAis = gameState.players.filter(p => p.isAI && !p.bankrupt);
+            if (activeAis.length === 0) {
+                setLlmStatus('ONLINE', false);
+                return { replies: [], masterCommentary: '' };
+            }
+
+            const contextPayload = {
+                round: gameState.round,
+                freeParkingPot: gameState.freeParkingPot,
+                humanPlayer: {
+                    cash: gameState.players[0].cash,
+                    positionTile: BOARD_TILES[gameState.players[0].pos].name,
+                    ownedProperties: getPlayerOwnedTiles('human').map(t => t.name)
+                },
+                aiAgents: activeAis.map(a => ({
+                    id: a.id,
+                    name: a.name,
+                    archetype: a.role,
+                    persona: a.personaPrompt,
+                    cash: a.cash,
+                    positionTile: BOARD_TILES[a.pos].name,
+                    ownedProperties: getPlayerOwnedTiles(a.id).map(t => t.name)
+                })),
+                recentBoardTalk: getRecentBoardTalkSummary(6),
+                latestHumanMessage: {
+                    addressedTo: targetId,
+                    text: humanMessage
+                }
+            };
+
+            const systemInstruction = `You are the "Agent Master" orchestrating live table-talk banter in Gemini Monopoly.
+The Human player just said: "${humanMessage}" (addressed to: ${targetId}).
+Generate authentic, punchy, witty in-character replies from the AI agents based on the live board state (cash, properties, monopolies, recent events) and their personas:
+- If addressedTo is "marcus", "evelyn", or "leo", that specific agent MUST reply first, and optionally 1 other agent may chime in if provoked.
+- If addressedTo is "all", pick 1 or 2 active AI agents whose personality or board situation makes them most eager to respond.
+- Keep each reply crisp (1-2 short sentences max, under 130 characters if possible so it fits a speech bubble cleanly).
+- Also provide "masterCommentary": 1 brief psychological/strategic note from the Agent Master analyzing the table dynamic.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: JSON.stringify(contextPayload) }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            replies: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        agentId: { type: "STRING" },
+                                        message: { type: "STRING" }
+                                    },
+                                    required: ["agentId", "message"]
+                                }
+                            },
+                            masterCommentary: { type: "STRING" }
+                        },
+                        required: ["replies", "masterCommentary"]
+                    }
+                }
+            };
+
+            try {
+                const parsed = await callGeminiWithRetry(payload, 1);
+                setLlmStatus('ONLINE', false);
+                return parsed;
+            } catch (e) {
+                setLlmStatus('FALLBACK', false);
+                return buildFallbackBoardTalkReply(humanMessage, targetId, activeAis);
+            }
+        }
+
+        function buildFallbackBoardTalkReply(humanMessage, targetId, activeAis) {
+            const responder = activeAis.find(a => a.id === targetId) || activeAis[Math.floor(Math.random() * activeAis.length)];
+            const lower = humanMessage.toLowerCase();
+            let msg = '';
+
+            if (lower.includes('deal') || lower.includes('trade')) {
+                msg = responder.id === 'evelyn'
+                    ? 'Send the numbers through the Trade button—if the equity checks out, I will sign.'
+                    : 'Put a real offer on the table and we will see who blinks first!';
+            } else if (lower.includes('bankrupt') || lower.includes('pay')) {
+                msg = responder.id === 'marcus'
+                    ? `Check my $${responder.cash} stack before talking about bankruptcy, rookie.`
+                    : 'Careful—one bad roll onto my properties and that tune changes fast!';
+            } else if (lower.includes('bluff')) {
+                msg = responder.id === 'leo'
+                    ? 'Bluffing? Me? My dice never lie—well, almost never!'
+                    : 'No bluffs here, just pure board control.';
+            } else {
+                const defaults = {
+                    marcus: 'Save the speeches for when you land on my Red properties!',
+                    evelyn: 'Interesting psychology, though my probability model still favors my position.',
+                    leo: 'Love the table energy! Let’s see what the next roll brings.'
+                };
+                msg = defaults[responder.id] || 'Game on!';
+            }
+
+            return {
+                replies: [{ agentId: responder.id, message: msg }],
+                masterCommentary: `[Fallback Banter] ${responder.name} responded in-character to keep table pressure high.`
+            };
+        }
+
+        function appendBoardTalkMessage(entry) {
+            gameState.boardTalkHistory.push(entry);
+            if (gameState.boardTalkHistory.length > 50) gameState.boardTalkHistory.shift();
+            renderBoardTalkStream();
+        }
+
+        function triggerFloatingSpeechBubble(agentId, text) {
+            activeSpeechBubbles[agentId] = {
+                text: text.length > 72 ? text.slice(0, 69) + '...' : text,
+                expiresAt: Date.now() + 5200
+            };
+            renderBoard();
+            clearTimeout(window[`_bubbleTimer_${agentId}`]);
+            window[`_bubbleTimer_${agentId}`] = setTimeout(() => {
+                delete activeSpeechBubbles[agentId];
+                renderBoard();
+            }, 5250);
+        }
+
+        function renderBoardTalkStream() {
+            const streamEl = document.getElementById('board-talk-stream');
+            if (!streamEl || !gameState) return;
+
+            streamEl.innerHTML = gameState.boardTalkHistory.map(m => {
+                const isHuman = m.senderId === 'human';
+                const targetBadge = m.target && m.target !== 'all' && m.target !== 'human'
+                    ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-amber-300 font-mono">@${m.target}</span>`
+                    : '';
+
+                return `
+          <div class="p-2.5 rounded-xl border ${isHuman
+                        ? 'bg-cyan-950/35 border-cyan-500/35 ml-3'
+                        : 'bg-[#050f0c]/90 border-emerald-800/70 mr-2'
+                    } text-xs space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">${m.avatar}</span>
+                <span class="font-bold text-[11px] ${m.colorClass}">${m.senderName}</span>
+                ${targetBadge}
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-200 leading-relaxed break-words">${escapeHtml(m.text)}</p>
+          </div>
+        `;
+            }).join('');
+
+            streamEl.scrollTop = streamEl.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ============================================================================
+        // 6. TURN ENGINE, MOVEMENT & BOARD ACTIONS
+        // ============================================================================
+        function getCurrentPlayer() {
+            return gameState.players[gameState.currentPlayerIndex];
+        }
+
+        function canCurrentPlayerBuyLandedTile() {
+            const player = getCurrentPlayer();
+            const tile = BOARD_TILES[player.pos];
+            if (!tile || (tile.type !== 'property' && tile.type !== 'railroad')) return false;
+            if (gameState.ownership[tile.id]) return false;
+            return player.cash >= tile.price;
+        }
+
+        async function handleRollDice() {
+            const player = getCurrentPlayer();
+            if (gameState.turnPhase !== 'PRE_ROLL' || player.isAI) return;
+            await executeRollAndMove(player);
+        }
+
+        async function handlePayBail() {
+            const player = getCurrentPlayer();
+            if (player.isAI || !player.inJail || gameState.turnPhase !== 'PRE_ROLL') return;
+            if (player.cash < 50) {
+                showToast('Not enough cash ($50) to pay bail!');
+                return;
+            }
+            player.cash -= 50;
+            player.inJail = false;
+            player.jailTurns = 0;
+            gameState.freeParkingPot += 50;
+            playCoinSound();
+            addFeedMessage(player.name, player.textClass, player.avatar, 'Paid $50 bail and stepped out of Jail.');
+            renderAll();
+        }
+
+        async function executeRollAndMove(player) {
+            gameState.turnPhase = 'MOVING';
+            renderBoardCenter();
+            playDiceSound();
+
+            // Animate dice
+            const diceEls = document.querySelectorAll('.die-box');
+            diceEls.forEach(el => el.classList.add('dice-rolling'));
+            await sleep(450);
+
+            const d1 = Math.floor(Math.random() * 6) + 1;
+            const d2 = Math.floor(Math.random() * 6) + 1;
+            gameState.dice = [d1, d2];
+            const total = d1 + d2;
+            const isDoubles = d1 === d2;
+
+            diceEls.forEach(el => el.classList.remove('dice-rolling'));
+            renderBoardCenter();
+
+            // Handle Jail state
+            if (player.inJail) {
+                if (isDoubles) {
+                    player.inJail = false;
+                    player.jailTurns = 0;
+                    addFeedMessage(player.name, player.textClass, player.avatar, `Rolled doubles (${d1}+${d2}) to break out of Jail!`);
+                } else {
+                    player.jailTurns += 1;
+                    if (player.jailTurns >= 3) {
+                        player.inJail = false;
+                        player.jailTurns = 0;
+                        adjustPlayerCash(player, -50, 'Mandatory $50 bail after 3 turns');
+                        addFeedMessage(player.name, player.textClass, player.avatar, `Paid $50 mandatory bail and rolled ${total}.`);
+                    } else {
+                        addFeedMessage(player.name, player.textClass, player.avatar, `Rolled ${d1}+${d2} — still in Jail (Turn ${player.jailTurns}/3).`);
+                        gameState.turnPhase = 'LANDED';
+                        renderAll();
+                        return;
+                    }
+                }
+            }
+
+            addFeedMessage(player.name, player.textClass, player.avatar, `Rolled ${d1} + ${d2} = ${total}${isDoubles ? ' (Doubles!)' : ''}.`);
+
+            // Step-by-step animation
+            for (let step = 0; step < total; step++) {
+                player.pos = (player.pos + 1) % BOARD_TILES.length;
+                if (player.pos === 0) {
+                    player.cash += 200;
+                    playCoinSound();
+                    addFeedMessage(player.name, player.textClass, player.avatar, 'Passed GO and collected $200!');
+                }
+                playTone(420 + step * 25, 0.05, 'sine', 0.04);
+                renderBoard();
+                renderPlayersRoster();
+                await sleep(130);
+            }
+
+            await resolveTileLanding(player);
+        }
+
+        async function resolveTileLanding(player) {
+            const tile = BOARD_TILES[player.pos];
+            selectedTileId = tile.id;
+
+            if (tile.type === 'go') {
+                addFeedMessage(player.name, player.textClass, player.avatar, 'Landed right on GO!');
+            } else if (tile.type === 'jail') {
+                addFeedMessage(player.name, player.textClass, player.avatar, 'Just visiting Jail.');
+            } else if (tile.type === 'gotojail') {
+                playAlertSound();
+                addFeedMessage(player.name, player.textClass, player.avatar, '🚨 Sent directly to JAIL!');
+                player.pos = 6;
+                player.inJail = true;
+                player.jailTurns = 0;
+            } else if (tile.type === 'parking') {
+                const pot = gameState.freeParkingPot;
+                if (pot > 0) {
+                    player.cash += pot;
+                    gameState.freeParkingPot = 100; // Reset base pot
+                    playCoinSound();
+                    addFeedMessage(player.name, player.textClass, player.avatar, `🎉 Claimed the Free Parking Jackpot of $${pot}!`);
+                } else {
+                    addFeedMessage(player.name, player.textClass, player.avatar, 'Relaxing at Free Parking.');
+                }
+            } else if (tile.type === 'tax') {
+                playAlertSound();
+                gameState.freeParkingPot += tile.amount;
+                addFeedMessage(player.name, player.textClass, player.avatar, `Paid $${tile.amount} ${tile.name} into the Free Parking pot.`);
+                adjustPlayerCash(player, -tile.amount, tile.name);
+            } else if (tile.type === 'chance' || tile.type === 'chest') {
+                await triggerChanceCard(player, tile.type === 'chest' ? 'Community Chest' : 'Chance Card');
+            } else if (tile.type === 'property' || tile.type === 'railroad') {
+                const own = gameState.ownership[tile.id];
+                if (!own) {
+                    addFeedMessage(player.name, player.textClass, player.avatar, `Landed on unowned ${tile.name} ($${tile.price}).`);
+                } else if (own.ownerId === player.id) {
+                    addFeedMessage(player.name, player.textClass, player.avatar, `Landed on own property (${tile.name}).`);
+                } else {
+                    const owner = gameState.players.find(p => p.id === own.ownerId);
+                    const rent = calculateRent(tile);
+                    playAlertSound();
+                    addFeedMessage(player.name, player.textClass, player.avatar, `Paid $${rent} rent to ${owner.name} for ${tile.name}.`);
+                    owner.cash += rent;
+                    adjustPlayerCash(player, -rent, `Rent to ${owner.name}`);
+                }
+            }
+
+            if (!player.bankrupt) {
+                gameState.turnPhase = 'LANDED';
+            }
+            renderAll();
+        }
+
+        async function triggerChanceCard(player, deckTitle = 'Chance Card') {
+            const card = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+            addFeedMessage(deckTitle, 'text-amber-300', deckTitle === 'Community Chest' ? '📦' : '🎴', `${player.name} drew: "${card.text}"`);
+            await sleep(350);
+
+            if (card.action === 'cash') {
+                player.cash += card.amount;
+                playCoinSound();
+            } else if (card.action === 'tax') {
+                gameState.freeParkingPot += card.amount;
+                adjustPlayerCash(player, -card.amount, 'Chance Fine');
+            } else if (card.action === 'repairs') {
+                const houses = getPlayerOwnedTiles(player.id).reduce((sum, t) => sum + (gameState.ownership[t.id]?.houses || 0), 0);
+                const fee = houses * card.perHouse;
+                if (fee > 0) {
+                    gameState.freeParkingPot += fee;
+                    adjustPlayerCash(player, -fee, 'Street Repairs');
+                }
+            } else if (card.action === 'jail') {
+                player.pos = 6;
+                player.inJail = true;
+                player.jailTurns = 0;
+                playAlertSound();
+            } else if (card.action === 'goto') {
+                if (card.collectGo && card.target <= player.pos) {
+                    player.cash += 200;
+                    playCoinSound();
+                    addFeedMessage(player.name, player.textClass, player.avatar, 'Collected $200 passing GO!');
+                }
+                player.pos = card.target;
+                renderBoard();
+                await resolveTileLanding(player);
+            }
+        }
+
+        function adjustPlayerCash(player, delta, reason) {
+            player.cash += delta;
+            if (player.cash < 0) {
+                // Auto-liquidate houses first to save player if possible
+                const propsWithHouses = getPlayerOwnedTiles(player.id).filter(t => (gameState.ownership[t.id]?.houses || 0) > 0);
+                for (const tile of propsWithHouses) {
+                    while (player.cash < 0 && (gameState.ownership[tile.id]?.houses || 0) > 0) {
+                        gameState.ownership[tile.id].houses -= 1;
+                        const salvage = Math.floor(tile.houseCost * 0.5);
+                        player.cash += salvage;
+                        addFeedMessage(player.name, player.textClass, player.avatar, `Sold a house on ${tile.name} for $${salvage} to cover debt.`);
+                    }
+                }
+            }
+
+            if (player.cash < 0) {
+                handleBankruptcy(player, reason);
+            }
+        }
+
+        function handleBankruptcy(player, reason) {
+            player.bankrupt = true;
+            player.cash = 0;
+            // Release all properties back to bank
+            for (const [tileId, own] of Object.entries(gameState.ownership)) {
+                if (own.ownerId === player.id) {
+                    delete gameState.ownership[tileId];
+                }
+            }
+            playAlertSound();
+            addFeedMessage('BANKRUPTCY', 'text-rose-400', '💀', `${player.name} went bankrupt (${reason})! Their properties return to the market.`);
+            checkVictoryCondition();
+        }
+
+        function checkVictoryCondition() {
+            const alive = gameState.players.filter(p => !p.bankrupt);
+            if (alive.length <= 1) {
+                gameState.turnPhase = 'GAME_OVER';
+                const winner = alive[0] || gameState.players[0];
+                document.getElementById('winner-title').textContent = `${winner.avatar} ${winner.name} Wins the Board!`;
+                document.getElementById('winner-subtitle').textContent =
+                    `${winner.name} (${winner.role}) outlasted the competition with a final net worth of $${getPlayerNetWorth(winner)}.`;
+
+                const sorted = [...gameState.players].sort((a, b) => getPlayerNetWorth(b) - getPlayerNetWorth(a));
+                document.getElementById('final-standings').innerHTML = sorted.map((p, idx) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+            <span class="font-semibold ${p.textClass}">#${idx + 1} ${p.avatar} ${p.name}</span>
+            <span class="font-mono text-slate-300">${p.bankrupt ? 'BANKRUPT' : '$' + getPlayerNetWorth(p)}</span>
+          </div>
+        `).join('');
+
+                document.getElementById('gameover-modal').classList.remove('hidden');
+                document.getElementById('gameover-modal').classList.add('flex');
+                return true;
+            }
+            return false;
+        }
+
+        // Human Action: Buy Landed Tile
+        function handleHumanBuy() {
+            const player = getCurrentPlayer();
+            if (player.isAI || gameState.turnPhase !== 'LANDED' || !canCurrentPlayerBuyLandedTile()) return;
+            const tile = BOARD_TILES[player.pos];
+            player.cash -= tile.price;
+            gameState.ownership[tile.id] = { ownerId: player.id, houses: 0 };
+            playCoinSound();
+            addFeedMessage(player.name, player.textClass, player.avatar, `Purchased ${tile.name} for $${tile.price}!`);
+            renderAll();
+        }
+
+        // Human Action: End Turn -> Advance to AI Agents
+        async function handleEndTurn() {
+            const player = getCurrentPlayer();
+            if (player.isAI || gameState.turnPhase !== 'LANDED') return;
+            await advanceToNextPlayer();
+        }
+
+        async function advanceToNextPlayer() {
+            if (checkVictoryCondition()) return;
+
+            let nextIdx = (gameState.currentPlayerIndex + 1) % gameState.players.length;
+            while (gameState.players[nextIdx].bankrupt) {
+                nextIdx = (nextIdx + 1) % gameState.players.length;
+            }
+            if (nextIdx <= gameState.currentPlayerIndex) {
+                gameState.round += 1;
+            }
+
+            gameState.currentPlayerIndex = nextIdx;
+            gameState.turnPhase = 'PRE_ROLL';
+            renderAll();
+
+            const nextPlayer = getCurrentPlayer();
+            if (nextPlayer.isAI) {
+                await runAiAgentTurn(nextPlayer);
+            }
+        }
+
+        // ============================================================================
+        // 7. FULL AI AGENT TURN ORCHESTRATION
+        // ============================================================================
+        async function runAiAgentTurn(aiPlayer) {
+            if (aiPlayer.bankrupt || gameState.turnPhase === 'GAME_OVER') return;
+            gameState.turnPhase = 'AI_THINKING';
+            renderBoardCenter();
+
+            // 1. If in Jail with > $400 cash, smartly pay bail before rolling
+            if (aiPlayer.inJail && aiPlayer.cash > 420) {
+                aiPlayer.cash -= 50;
+                aiPlayer.inJail = false;
+                aiPlayer.jailTurns = 0;
+                gameState.freeParkingPot += 50;
+                addFeedMessage(aiPlayer.name, aiPlayer.textClass, aiPlayer.avatar, 'Paid $50 bail to stay active on the board.');
+                await sleep(350);
+            }
+
+            // 2. Roll & Move
+            await executeRollAndMove(aiPlayer);
+            if (aiPlayer.bankrupt || gameState.turnPhase === 'GAME_OVER') return;
+
+            // 3. Query Gemini Agent Master for strategic decision
+            gameState.turnPhase = 'AI_THINKING';
+            renderBoardCenter();
+            const decision = await orchestrateAiTurnWithAgentMaster(aiPlayer);
+
+            // Log Agent Master's strategic rationale
+            addMasterThoughtLog(aiPlayer, decision.masterThought);
+
+            // Execute Buy Decision
+            if (decision.buy && canCurrentPlayerBuyLandedTile()) {
+                const tile = BOARD_TILES[aiPlayer.pos];
+                aiPlayer.cash -= tile.price;
+                gameState.ownership[tile.id] = { ownerId: aiPlayer.id, houses: 0 };
+                playCoinSound();
+                addFeedMessage(aiPlayer.name, aiPlayer.textClass, aiPlayer.avatar, `Bought ${tile.name} for $${tile.price}!`);
+            }
+
+            // Execute Build Decision
+            if (decision.buildTileId !== null && decision.buildTileId !== undefined) {
+                const targetTile = BOARD_TILES[decision.buildTileId];
+                const buildable = getBuildableTilesForPlayer(aiPlayer.id);
+                if (targetTile && buildable.some(t => t.id === targetTile.id) && aiPlayer.cash >= targetTile.houseCost) {
+                    aiPlayer.cash -= targetTile.houseCost;
+                    gameState.ownership[targetTile.id].houses = (gameState.ownership[targetTile.id].houses || 0) + 1;
+                    playCoinSound();
+                    addFeedMessage(aiPlayer.name, aiPlayer.textClass, aiPlayer.avatar, `Built ${formatBuildingLabel(gameState.ownership[targetTile.id].houses)} on ${targetTile.name}!`);
+                }
+            }
+
+            // Post In-Character Table Talk to both Feed & Board Talk Stream + Floating Bubble
+            if (decision.tableTalk) {
+                addFeedMessage(`${aiPlayer.name} (${aiPlayer.role})`, aiPlayer.textClass, aiPlayer.avatar, `"${decision.tableTalk}"`);
+                appendBoardTalkMessage({
+                    senderId: aiPlayer.id,
+                    senderName: aiPlayer.name,
+                    avatar: aiPlayer.avatar,
+                    colorClass: aiPlayer.textClass,
+                    target: 'all',
+                    text: decision.tableTalk
+                });
+                triggerFloatingSpeechBubble(aiPlayer.id, decision.tableTalk);
+            }
+
+            renderAll();
+            await sleep(750);
+
+            // Execute Trade Proposal if valid
+            if (decision.proposeTrade && decision.tradeOffer) {
+                const validOffer = validateAiTradeProposal(aiPlayer, decision.tradeOffer);
+                if (validOffer) {
+                    if (validOffer.targetPlayerId === 'human') {
+                        gameState.pendingTrade = {
+                            fromPlayerId: aiPlayer.id,
+                            ...validOffer
+                        };
+                        gameState.turnPhase = 'AWAITING_HUMAN_TRADE';
+                        playCoinSound();
+                        renderAll();
+                        return; // Pause turn until Human clicks Accept or Decline
+                    } else {
+                        // AI-to-AI trade adjudicated by Agent Master
+                        const targetAi = gameState.players.find(p => p.id === validOffer.targetPlayerId);
+                        if (targetAi && !targetAi.bankrupt) {
+                            executeTradeTransfer(aiPlayer, targetAi, validOffer);
+                            addFeedMessage('Agent Master', 'text-purple-400', '🤝',
+                                `Brokered a deal between ${aiPlayer.name} and ${targetAi.name}!`);
+                            renderAll();
+                            await sleep(650);
+                        }
+                    }
+                }
+            }
+
+            await advanceToNextPlayer();
+        }
+
+        function validateAiTradeProposal(fromAi, rawOffer) {
+            const target = gameState.players.find(p => p.id === rawOffer.targetPlayerId && p.id !== fromAi.id && !p.bankrupt);
+            if (!target) return null;
+
+            const offerProps = (rawOffer.offerPropertyIds || []).filter(id =>
+                gameState.ownership[id]?.ownerId === fromAi.id && (gameState.ownership[id]?.houses || 0) === 0
+            );
+            const reqProps = (rawOffer.requestPropertyIds || []).filter(id =>
+                gameState.ownership[id]?.ownerId === target.id && (gameState.ownership[id]?.houses || 0) === 0
+            );
+
+            const offerCash = Math.max(0, Math.min(fromAi.cash - 50, Number(rawOffer.offerCash) || 0));
+            const requestCash = Math.max(0, Math.min(target.cash, Number(rawOffer.requestCash) || 0));
+
+            // Must involve at least one property and have something on both sides
+            if (offerProps.length === 0 && reqProps.length === 0) return null;
+            if (offerProps.length === 0 && offerCash === 0) return null;
+            if (reqProps.length === 0 && requestCash === 0) return null;
+
+            return {
+                targetPlayerId: target.id,
+                offerPropertyIds: offerProps,
+                offerCash,
+                requestPropertyIds: reqProps,
+                requestCash
+            };
+        }
+
+        function executeTradeTransfer(fromPlayer, toPlayer, offer) {
+            fromPlayer.cash -= offer.offerCash;
+            toPlayer.cash += offer.offerCash;
+            toPlayer.cash -= offer.requestCash;
+            fromPlayer.cash += offer.requestCash;
+
+            offer.offerPropertyIds.forEach(id => {
+                if (gameState.ownership[id]?.ownerId === fromPlayer.id) {
+                    gameState.ownership[id].ownerId = toPlayer.id;
+                }
+            });
+            offer.requestPropertyIds.forEach(id => {
+                if (gameState.ownership[id]?.ownerId === toPlayer.id) {
+                    gameState.ownership[id].ownerId = fromPlayer.id;
+                }
+            });
+        }
+
+        // Human responds to AI Incoming Trade Banner
+        async function respondToAiTrade(accepted) {
+            const trade = gameState.pendingTrade;
+            if (!trade) return;
+            const fromAi = gameState.players.find(p => p.id === trade.fromPlayerId);
+            const human = gameState.players[0];
+
+            if (accepted) {
+                if (human.cash < trade.requestCash) {
+                    showToast('You no longer have enough cash for this trade!');
+                    return;
+                }
+                executeTradeTransfer(fromAi, human, trade);
+                playCoinSound();
+                addFeedMessage('You', 'text-cyan-400', '🤝', `Accepted ${fromAi.name}'s trade offer!`);
+                addMasterThoughtLog(fromAi, `Trade accepted by Human! ${fromAi.name} updated their portfolio.`);
+            } else {
+                addFeedMessage('You', 'text-cyan-400', '✋', `Declined ${fromAi.name}'s trade offer.`);
+                addMasterThoughtLog(fromAi, `Human rejected ${fromAi.name}'s proposal. Moving to next turn.`);
+            }
+
+            gameState.pendingTrade = null;
+            renderAll();
+            await advanceToNextPlayer();
+        }
+
+        // ============================================================================
+        // 8. HUMAN TRADE MODAL & HOUSE BUILDING MODAL
+        // ============================================================================
+        function openTradeModal() {
+            const human = gameState.players[0];
+            const activeAis = gameState.players.filter(p => p.isAI && !p.bankrupt);
+            if (activeAis.length === 0) return;
+
+            if (!activeAis.some(p => p.id === selectedTradePartnerId)) {
+                selectedTradePartnerId = activeAis[0].id;
+            }
+
+            document.getElementById('trade-validation-msg').classList.add('hidden');
+            document.getElementById('trade-offer-cash').value = 0;
+            document.getElementById('trade-request-cash').value = 0;
+            renderTradeModalContents();
+
+            const modal = document.getElementById('trade-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTradeModal() {
+            const modal = document.getElementById('trade-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function selectTradePartner(aiId) {
+            selectedTradePartnerId = aiId;
+            renderTradeModalContents();
+        }
+
+        function renderTradeModalContents() {
+            const human = gameState.players[0];
+            const activeAis = gameState.players.filter(p => p.isAI && !p.bankrupt);
+            const targetAi = activeAis.find(p => p.id === selectedTradePartnerId) || activeAis[0];
+
+            document.getElementById('trade-partner-selector').innerHTML = activeAis.map(ai => `
+        <button type="button" onclick="selectTradePartner('${ai.id}')"
+          class="p-2.5 rounded-xl border text-left transition ${ai.id === targetAi.id
+                    ? `${ai.borderClass} bg-slate-800 shadow-lg`
+                    : 'border-slate-800 bg-slate-950/60 hover:bg-slate-800/60'
+                }">
+          <div class="text-xs font-bold ${ai.textClass}">${ai.avatar} ${ai.name}</div>
+          <div class="text-[10px] text-slate-400">${ai.role} • $${ai.cash}</div>
+        </button>
+      `).join('');
+
+            document.getElementById('trade-human-cash-avail').textContent = `Max: $${human.cash}`;
+            document.getElementById('trade-target-label').textContent = `${targetAi.name} Gives`;
+            document.getElementById('trade-ai-cash-avail').textContent = `Max: $${targetAi.cash}`;
+
+            const humanProps = getPlayerOwnedTiles('human').filter(t => (gameState.ownership[t.id]?.houses || 0) === 0);
+            const aiProps = getPlayerOwnedTiles(targetAi.id).filter(t => (gameState.ownership[t.id]?.houses || 0) === 0);
+
+            document.getElementById('trade-human-props').innerHTML = humanProps.length
+                ? humanProps.map(t => renderTradePropCheckbox(t, 'offer-prop')).join('')
+                : '<p class="text-[11px] text-slate-500 italic">No unimproved properties available.</p>';
+
+            document.getElementById('trade-ai-props').innerHTML = aiProps.length
+                ? aiProps.map(t => renderTradePropCheckbox(t, 'request-prop')).join('')
+                : '<p class="text-[11px] text-slate-500 italic">No unimproved properties available.</p>';
+        }
+
+        function renderTradePropCheckbox(tile, groupName) {
+            const style = COLOR_STYLES[tile.color] || COLOR_STYLES.railroad;
+            return `
+        <label class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer text-xs">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" name="${groupName}" value="${tile.id}" class="rounded accent-indigo-500" />
+            <span class="w-2.5 h-2.5 rounded-full ${style.bg}"></span>
+            <span class="text-slate-200 font-medium">${tile.name}</span>
+          </div>
+          <span class="font-mono text-[11px] text-slate-400">$${tile.price}</span>
+        </label>
+      `;
+        }
+
+        async function submitHumanTrade() {
+            const human = gameState.players[0];
+            const targetAi = gameState.players.find(p => p.id === selectedTradePartnerId);
+            const errEl = document.getElementById('trade-validation-msg');
+
+            const offerCash = Math.max(0, Math.floor(Number(document.getElementById('trade-offer-cash').value) || 0));
+            const requestCash = Math.max(0, Math.floor(Number(document.getElementById('trade-request-cash').value) || 0));
+            const offerPropertyIds = Array.from(document.querySelectorAll('input[name="offer-prop"]:checked')).map(el => Number(el.value));
+            const requestPropertyIds = Array.from(document.querySelectorAll('input[name="request-prop"]:checked')).map(el => Number(el.value));
+
+            if (offerCash > human.cash) {
+                errEl.textContent = `You only have $${human.cash} available.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (requestCash > targetAi.cash) {
+                errEl.textContent = `${targetAi.name} only has $${targetAi.cash} available.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (offerCash === 0 && offerPropertyIds.length === 0 && requestCash === 0 && requestPropertyIds.length === 0) {
+                errEl.textContent = 'Select at least one property or cash amount to propose a trade.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-trade');
+            btn.disabled = true;
+            btn.textContent = 'Agent Master Evaluating...';
+
+            const offer = { offerCash, requestCash, offerPropertyIds, requestPropertyIds };
+            const evaluation = await evaluateHumanTradeWithAgentMaster(targetAi, offer);
+
+            btn.disabled = false;
+            btn.textContent = 'Send Offer to Agent Master';
+            closeTradeModal();
+
+            addMasterThoughtLog(targetAi, evaluation.masterThought);
+            addFeedMessage(`${targetAi.name} (${targetAi.role})`, targetAi.textClass, targetAi.avatar, `"${evaluation.tableTalk}"`);
+            appendBoardTalkMessage({
+                senderId: targetAi.id,
+                senderName: targetAi.name,
+                avatar: targetAi.avatar,
+                colorClass: targetAi.textClass,
+                target: 'human',
+                text: evaluation.tableTalk
+            });
+            triggerFloatingSpeechBubble(targetAi.id, evaluation.tableTalk);
+
+            if (evaluation.accept) {
+                executeTradeTransfer(human, targetAi, offer);
+                playCoinSound();
+                showToast(`Trade accepted by ${targetAi.name}!`);
+            } else {
+                playAlertSound();
+                showToast(`${targetAi.name} declined your offer.`);
+            }
+            renderAll();
+        }
+
+        function openBuildModal() {
+            renderBuildModalList();
+            const modal = document.getElementById('build-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBuildModal() {
+            const modal = document.getElementById('build-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderBuildModalList() {
+            const human = gameState.players[0];
+            const buildable = getBuildableTilesForPlayer('human');
+            const container = document.getElementById('build-list');
+
+            if (buildable.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic py-4 text-center">You don't own both properties in any color set yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = buildable.map(tile => {
+                const own = gameState.ownership[tile.id];
+                const houses = own.houses || 0;
+                const style = COLOR_STYLES[tile.color];
+                const canAfford = human.cash >= tile.houseCost;
+                const nextMult = houses === 0 ? 3 : houses === 1 ? 5 : houses === 2 ? 8 : houses === 3 ? 11 : 15;
+                const nextLabel = houses === 4 ? '🏨 Hotel' : `House #${houses + 1}`;
+                return `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-[#050f0c] border border-emerald-900">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full ${style.bg}"></span>
+                <span class="text-xs font-bold text-white">${tile.name}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                Current: <span class="text-amber-300 font-bold">${formatBuildingIcons(houses) || 'None'}</span> (${formatBuildingLabel(houses)}) • Next Rent: $${tile.rent * nextMult}
+              </div>
+            </div>
+            <button onclick="buildHouseOnTile(${tile.id})" ${!canAfford ? 'disabled' : ''}
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${canAfford
+                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    }">
+              ${nextLabel} ($${tile.houseCost})
+            </button>
+          </div>
+        `;
+            }).join('');
+        }
+
+        function buildHouseOnTile(tileId) {
+            const human = gameState.players[0];
+            const tile = BOARD_TILES[tileId];
+            const own = gameState.ownership[tileId];
+            if (!tile || !own || own.ownerId !== 'human' || (own.houses || 0) >= 5 || human.cash < tile.houseCost) return;
+
+            human.cash -= tile.houseCost;
+            own.houses = (own.houses || 0) + 1;
+            playCoinSound();
+            addFeedMessage('You', 'text-cyan-400', '🏠', `Built ${formatBuildingLabel(own.houses)} on ${tile.name} for $${tile.houseCost}!`);
+            renderBuildModalList();
+            renderAll();
+        }
+
+        // ============================================================================
+        // 9. UI RENDERING (Board, Center Console, Roster, Inspector, Master Console)
+        // ============================================================================
+        function renderAll() {
+            renderBoard();
+            renderPlayersRoster();
+            renderTileInspector();
+            renderBoardTalkStream();
+            document.getElementById('header-jackpot').textContent = `$${gameState.freeParkingPot}`;
+            document.getElementById('turn-counter-badge').textContent = `Round ${gameState.round}`;
+        }
+
+        function renderBoard() {
+            const boardEl = document.getElementById('monopoly-board');
+            let html = '';
+
+            // Render 24 perimeter tiles
+            for (const tile of BOARD_TILES) {
+                const own = gameState.ownership[tile.id];
+                const owner = own ? gameState.players.find(p => p.id === own.ownerId) : null;
+                const playersHere = gameState.players.filter(p => !p.bankrupt && p.pos === tile.id);
+                const isSelected = selectedTileId === tile.id;
+                const style = tile.color ? COLOR_STYLES[tile.color] : null;
+                const speakingPlayer = playersHere.find(p => activeSpeechBubbles[p.id] && activeSpeechBubbles[p.id].expiresAt > Date.now());
+
+                let ownerRing = 'border-emerald-900/90';
+                if (owner) {
+                    ownerRing = owner.borderClass;
+                }
+                if (isSelected) {
+                    ownerRing = 'border-amber-300 ring-2 ring-amber-400/50';
+                }
+
+                html += `
+          <div onclick="inspectTile(${tile.id})"
+            style="grid-row: ${tile.row}; grid-column: ${tile.col};"
+            class="board-tile relative rounded-xl bg-[#0b1f18]/95 border ${ownerRing} flex flex-col justify-between overflow-visible cursor-pointer select-none p-1 sm:p-1.5">
+            
+            <!-- Floating Speech Bubble if an Agent on this tile just spoke -->
+            ${speakingPlayer ? `
+              <div class="speech-bubble-float absolute -top-11 left-1/2 -translate-x-1/2 z-40 w-36 sm:w-44 px-2 py-1 rounded-xl bg-slate-950/95 border border-amber-400/70 shadow-2xl pointer-events-none text-center">
+                <div class="text-[9px] font-extrabold ${speakingPlayer.textClass}">${speakingPlayer.avatar} ${speakingPlayer.name}</div>
+                <div class="text-[9px] text-slate-100 leading-tight line-clamp-2">"${escapeHtml(activeSpeechBubbles[speakingPlayer.id].text)}"</div>
+              </div>
+            ` : ''}
+
+            <!-- Top Color Banner for Properties & Railroads -->
+            ${style ? `
+              <div class="h-2.5 sm:h-3.5 -mx-1 -mt-1 sm:-mx-1.5 sm:-mt-1.5 mb-0.5 rounded-t-[10px] ${style.bg} flex items-center justify-center px-1">
+                ${own?.houses ? `<span class="text-[8px] sm:text-[9px] leading-none tracking-tighter">${formatBuildingIcons(own.houses)}</span>` : ''}
+              </div>
+            ` : ''}
+
+            <!-- Tile Title & Price/Icon -->
+            <div class="flex-1 flex flex-col items-center justify-center text-center leading-tight">
+              ${tile.type === 'go' ? '<span class="text-sm sm:text-base">🏁</span>' : ''}
+              ${tile.type === 'jail' ? '<span class="text-sm sm:text-base">⛓️</span>' : ''}
+              ${tile.type === 'parking' ? '<span class="text-sm sm:text-base">🅿️</span>' : ''}
+              ${tile.type === 'gotojail' ? '<span class="text-sm sm:text-base">🚓</span>' : ''}
+              ${tile.type === 'chance' ? '<span class="text-sm sm:text-base">❓</span>' : ''}
+              ${tile.type === 'chest' ? '<span class="text-sm sm:text-base">📦</span>' : ''}
+              ${tile.type === 'tax' ? '<span class="text-sm sm:text-base">💸</span>' : ''}
+              ${tile.type === 'railroad' ? '<span class="text-xs sm:text-sm">🚂</span>' : ''}
+
+              <span class="text-[9px] sm:text-[11px] font-bold text-slate-100 line-clamp-1 mt-0.5">
+                ${tile.short}
+              </span>
+
+              ${tile.price ? `
+                <span class="text-[9px] sm:text-[10px] font-mono ${owner ? owner.textClass + ' font-bold' : 'text-slate-400'}">
+                  ${owner ? 'Rent $' + calculateRent(tile) : '$' + tile.price}
+                </span>
+              ` : `
+                <span class="text-[8px] sm:text-[9px] text-slate-400 line-clamp-1">
+                  ${tile.type === 'tax' ? '-$' + tile.amount : (tile.subtitle || '')}
+                </span>
+              `}
+            </div>
+
+            <!-- Owner Corner Dot -->
+            ${owner ? `
+              <div class="absolute top-1 right-1 w-2 h-2 rounded-full ${owner.badgeBg} ring-1 ring-slate-950" title="Owned by ${owner.name}"></div>
+            ` : ''}
+
+            <!-- Player Tokens Present on Tile -->
+            <div class="min-h-[16px] sm:min-h-[20px] flex flex-wrap items-center justify-center gap-0.5 mt-0.5">
+              ${playersHere.map(p => {
+                    const isTurn = getCurrentPlayer().id === p.id;
+                    return `
+                  <span title="${p.name}${p.inJail ? ' (In Jail)' : ''}"
+                    class="w-4 h-4 sm:w-5 sm:h-5 rounded-full ${p.badgeBg} text-[9px] sm:text-[11px] flex items-center justify-center shadow-md ring-1 ring-slate-950 ${isTurn ? 'token-active ring-2 ring-white' : ''}">
+                    ${p.avatar}
+                  </span>
+                `;
+                }).join('')}
+            </div>
+          </div>
+        `;
+            }
+
+            // Add Center Hub Container
+            html += `<div id="board-center-hub" class="board-center rounded-2xl bg-[#071611]/90 border border-emerald-800/80 p-2 sm:p-3.5 flex flex-col justify-between overflow-hidden"></div>`;
+            boardEl.innerHTML = html;
+            renderBoardCenter();
+        }
+
+        function renderBoardCenter() {
+            const centerEl = document.getElementById('board-center-hub');
+            if (!centerEl) return;
+
+            const currentPlayer = getCurrentPlayer();
+            const isHumanTurn = !currentPlayer.isAI;
+            const canBuy = isHumanTurn && gameState.turnPhase === 'LANDED' && canCurrentPlayerBuyLandedTile();
+            const landedTile = BOARD_TILES[currentPlayer.pos];
+            const canBuild = isHumanTurn && getBuildableTilesForPlayer('human').length > 0;
+
+            centerEl.innerHTML = `
+        <!-- Top Turn Banner & Dice -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl ${currentPlayer.badgeBg} flex items-center justify-center text-sm sm:text-base shadow-md">
+              ${currentPlayer.avatar}
+            </span>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-extrabold ${currentPlayer.textClass}">${currentPlayer.name}'s Turn</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">${currentPlayer.role}</span>
+              </div>
+              <p class="text-[10px] sm:text-[11px] text-slate-400">
+                ${getPhaseDescription(currentPlayer)}
+              </p>
+            </div>
+          </div>
+
+          <!-- Dice Display -->
+          <div class="flex items-center gap-1.5">
+            <div class="die-box w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-center font-mono text-sm sm:text-base font-extrabold text-white shadow-inner">
+              ${gameState.dice[0]}
+            </div>
+            <div class="die-box w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-center font-mono text-sm sm:text-base font-extrabold text-white shadow-inner">
+              ${gameState.dice[1]}
+            </div>
+          </div>
+        </div>
+
+        <!-- Incoming AI Trade Offer Banner (if pending) -->
+        ${gameState.turnPhase === 'AWAITING_HUMAN_TRADE' && gameState.pendingTrade ? renderIncomingTradeBanner() : ''}
+
+        <!-- Live Table-Talk & Event Feed -->
+        <div id="table-talk-feed" class="flex-1 my-2 overflow-y-auto space-y-1.5 pr-1 text-[11px] sm:text-xs">
+          ${gameState.feed.slice().reverse().map(item => `
+            <div class="flex items-start gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/65 border border-slate-800/60">
+              <span class="text-xs sm:text-sm shrink-0 mt-0.5">${item.avatar}</span>
+              <div class="min-w-0 flex-1">
+                <span class="font-bold ${item.color}">${item.sender}:</span>
+                <span class="text-slate-200 break-words">${item.text}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Action Controls Bar -->
+        <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          ${isHumanTurn && gameState.turnPhase === 'PRE_ROLL' ? `
+            <button onclick="handleRollDice()"
+              class="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs font-extrabold text-white shadow-glow-cyan transition">
+              🎲 Roll Dice
+            </button>
+            ${currentPlayer.inJail ? `
+              <button onclick="handlePayBail()"
+                class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white transition">
+                Pay $50 Bail
+              </button>
+            ` : ''}
+          ` : ''}
+
+          ${canBuy ? `
+            <button onclick="handleHumanBuy()"
+              class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white shadow-glow-emerald transition">
+              Buy ${landedTile.short} ($${landedTile.price})
+            </button>
+          ` : ''}
+
+          ${isHumanTurn && (gameState.turnPhase === 'PRE_ROLL' || gameState.turnPhase === 'LANDED') ? `
+            <button onclick="openBuildModal()" ${!canBuild ? 'disabled' : ''}
+              class="px-3 py-2 rounded-xl text-xs font-bold transition ${canBuild
+                        ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                        : 'bg-slate-800/80 text-slate-500 cursor-not-allowed'
+                    }">
+              🏠 Build
+            </button>
+            <button onclick="openTradeModal()"
+              class="px-3 py-2 rounded-xl bg-purple-600/80 hover:bg-purple-500 text-xs font-bold text-white transition">
+              🤝 Trade
+            </button>
+          ` : ''}
+
+          ${isHumanTurn && gameState.turnPhase === 'LANDED' ? `
+            <button onclick="handleEndTurn()"
+              class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-extrabold text-white transition">
+              End Turn ➔
+            </button>
+          ` : ''}
+
+          ${currentPlayer.isAI && gameState.turnPhase !== 'AWAITING_HUMAN_TRADE' && gameState.turnPhase !== 'GAME_OVER' ? `
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-950/40 border border-purple-500/30 text-xs text-purple-200">
+              <span class="w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
+              <span>Agent Master is orchestrating ${currentPlayer.name}...</span>
+            </div>
+          ` : ''}
+        </div>
+      `;
+        }
+
+        function renderIncomingTradeBanner() {
+            const trade = gameState.pendingTrade;
+            const ai = gameState.players.find(p => p.id === trade.fromPlayerId);
+            const giveNames = trade.offerPropertyIds.map(id => BOARD_TILES[id].name).join(', ');
+            const wantNames = trade.requestPropertyIds.map(id => BOARD_TILES[id].name).join(', ');
+
+            return `
+        <div class="my-1.5 p-2.5 rounded-xl bg-purple-950/60 border border-purple-400/50 shadow-lg">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold text-purple-200">🤝 Trade Proposal from ${ai.avatar} ${ai.name}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] my-1.5">
+            <div class="p-1.5 rounded-lg bg-slate-950/70">
+              <span class="text-emerald-400 font-bold block">You Receive:</span>
+              <span class="text-slate-200">${[giveNames, trade.offerCash > 0 ? '$' + trade.offerCash : ''].filter(Boolean).join(' + ') || 'Nothing'}</span>
+            </div>
+            <div class="p-1.5 rounded-lg bg-slate-950/70">
+              <span class="text-rose-400 font-bold block">You Give:</span>
+              <span class="text-slate-200">${[wantNames, trade.requestCash > 0 ? '$' + trade.requestCash : ''].filter(Boolean).join(' + ') || 'Nothing'}</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2 mt-2">
+            <button onclick="respondToAiTrade(false)" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200">
+              Decline
+            </button>
+            <button onclick="respondToAiTrade(true)" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white">
+              Accept Deal
+            </button>
+          </div>
+        </div>
+      `;
+        }
+
+        function getPhaseDescription(player) {
+            if (gameState.turnPhase === 'GAME_OVER') return 'Match complete!';
+            if (gameState.turnPhase === 'AWAITING_HUMAN_TRADE') return 'Review incoming trade proposal';
+            if (player.isAI) return 'AI Agent active — watch the Agent Master Console';
+            if (gameState.turnPhase === 'PRE_ROLL') return player.inJail ? 'In Jail — Pay $50 bail or try rolling doubles' : 'Roll the dice to advance';
+            if (gameState.turnPhase === 'MOVING') return 'Moving around the board...';
+            if (gameState.turnPhase === 'LANDED') return 'Buy property, build houses, trade, or end turn';
+            return '';
+        }
+
+        function renderPlayersRoster() {
+            const rosterEl = document.getElementById('players-roster');
+            rosterEl.innerHTML = gameState.players.map((p, idx) => {
+                const isCurrent = idx === gameState.currentPlayerIndex && !p.bankrupt;
+                const owned = getPlayerOwnedTiles(p.id);
+                const netWorth = getPlayerNetWorth(p);
+
+                return `
+          <div class="p-2.5 rounded-xl border transition ${p.bankrupt
+                        ? 'bg-slate-950/40 border-slate-900 opacity-50'
+                        : isCurrent
+                            ? `bg-slate-800/80 ${p.borderClass} shadow-md`
+                            : 'bg-slate-950/60 border-slate-800/80'
+                    }">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg ${p.badgeBg} flex items-center justify-center text-sm shadow">
+                  ${p.avatar}
+                </span>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold ${p.textClass}">${p.name}</span>
+                    ${p.inJail ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 font-bold">JAIL</span>' : ''}
+                    ${p.bankrupt ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 font-bold">OUT</span>' : ''}
+                  </div>
+                  <div class="text-[10px] text-slate-400">${p.role} • Net: $${netWorth}</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="font-mono text-sm font-extrabold text-white">$${p.cash}</div>
+                <div class="text-[10px] text-slate-400">${owned.length} deeds</div>
+              </div>
+            </div>
+
+            <!-- Property Color Dots -->
+            ${owned.length > 0 ? `
+              <div class="flex flex-wrap gap-1 mt-2 pt-1.5 border-t border-slate-800/70">
+                ${owned.map(t => {
+                        const st = COLOR_STYLES[t.color] || COLOR_STYLES.railroad;
+                        const houses = gameState.ownership[t.id]?.houses || 0;
+                        return `
+                    <span onclick="inspectTile(${t.id})" title="${t.name}${houses ? ' (' + houses + ' houses)' : ''}"
+                      class="cursor-pointer px-1.5 py-0.5 rounded text-[9px] font-semibold ${st.bg} ${st.text}">
+                      ${t.short}${houses ? '·' + houses + 'H' : ''}
+                    </span>
+                  `;
+                    }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+            }).join('');
+        }
+
+        function inspectTile(tileId) {
+            selectedTileId = tileId;
+            renderBoard();
+            renderTileInspector();
+        }
+
+        function renderTileInspector() {
+            const tile = BOARD_TILES[selectedTileId];
+            const container = document.getElementById('tile-inspector-content');
+            if (!tile) return;
+
+            const own = gameState.ownership[tile.id];
+            const owner = own ? gameState.players.find(p => p.id === own.ownerId) : null;
+
+            if (tile.type === 'property') {
+                const style = COLOR_STYLES[tile.color];
+                container.innerHTML = `
+          <div class="rounded-xl overflow-hidden border border-emerald-900 bg-[#050f0c]/90">
+            <div class="px-3 py-2 ${style.bg} ${style.text} flex items-center justify-between">
+              <span class="font-extrabold text-xs">${tile.name}</span>
+              <span class="text-[10px] font-bold uppercase">${style.label}</span>
+            </div>
+            <div class="p-3 space-y-1.5 text-[11px]">
+              <div class="flex justify-between"><span class="text-slate-400">Purchase Price:</span><span class="font-mono font-bold text-white">$${tile.price}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Base Rent:</span><span class="font-mono text-slate-200">$${tile.rent}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Full Color Set (2×):</span><span class="font-mono text-cyan-300">$${tile.rent * 2}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">1H / 2H / 3H / 4H:</span><span class="font-mono text-emerald-300">$${tile.rent * 3} / $${tile.rent * 5} / $${tile.rent * 8} / $${tile.rent * 11}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">🏨 Hotel Rent (15×):</span><span class="font-mono font-bold text-amber-300">$${tile.rent * 15}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">House / Hotel Cost:</span><span class="font-mono text-slate-300">$${tile.houseCost}</span></div>
+              <div class="pt-1.5 mt-1.5 border-t border-emerald-900/80 flex justify-between items-center">
+                <span class="text-slate-400">Owner:</span>
+                <span class="font-bold ${owner ? owner.textClass : 'text-slate-400'}">
+                  ${owner ? `${owner.avatar} ${owner.name} (${formatBuildingLabel(own.houses)})` : 'Unowned'}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+            } else if (tile.type === 'railroad') {
+                container.innerHTML = `
+          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950/70">
+            <div class="px-3 py-2 bg-slate-700 text-white flex items-center justify-between">
+              <span class="font-extrabold text-xs">🚂 ${tile.name}</span>
+              <span class="text-[10px] font-bold uppercase">Transit</span>
+            </div>
+            <div class="p-3 space-y-1.5 text-[11px]">
+              <div class="flex justify-between"><span class="text-slate-400">Purchase Price:</span><span class="font-mono font-bold text-white">$${tile.price}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">1 Railroad Owned:</span><span class="font-mono text-slate-200">$50</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Both Railroads Owned:</span><span class="font-mono text-amber-300">$120</span></div>
+              <div class="pt-1.5 mt-1.5 border-t border-slate-800 flex justify-between">
+                <span class="text-slate-400">Owner:</span>
+                <span class="font-bold ${owner ? owner.textClass : 'text-slate-400'}">${owner ? `${owner.avatar} ${owner.name}` : 'Unowned'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+            } else {
+                container.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-xs space-y-1">
+            <div class="font-bold text-white">${tile.name}</div>
+            <p class="text-slate-400 text-[11px]">
+              ${tile.type === 'go' ? 'Collect $200 salary every time you pass or land here.' : ''}
+              ${tile.type === 'jail' ? 'Just visiting unless sent here by Go To Jail or Chance.' : ''}
+              ${tile.type === 'parking' ? `Claim the accumulated tax jackpot (Currently $${gameState.freeParkingPot}).` : ''}
+              ${tile.type === 'gotojail' ? 'Move immediately to Jail without passing GO.' : ''}
+              ${tile.type === 'chance' ? 'Draw a surprise Chance card with instant rewards or penalties.' : ''}
+              ${tile.type === 'chest' ? 'Draw a Community Chest bonus card for surprises!' : ''}
+              ${tile.type === 'tax' ? `Pay $${tile.amount} directly into the Free Parking Jackpot.` : ''}
+            </p>
+          </div>
+        `;
+            }
+        }
+
+        // ============================================================================
+        // 10. FEED, MASTER CONSOLE LOGS & UTILITIES
+        // ============================================================================
+        function addFeedMessage(sender, color, avatar, text) {
+            gameState.feed.push({ sender, color, avatar, text });
+            if (gameState.feed.length > 40) gameState.feed.shift();
+            renderBoardCenter();
+        }
+
+        function addMasterThoughtLog(aiPlayer, thought) {
+            const logContainer = document.getElementById('console-tab-thoughts');
+            const card = document.createElement('div');
+            card.className = `p-2.5 rounded-xl bg-slate-950/90 border ${aiPlayer.borderClass} text-xs space-y-1`;
+            card.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-[11px] ${aiPlayer.textClass}">${aiPlayer.avatar} ${aiPlayer.name} • R${gameState.round}</span>
+          <span class="text-[9px] font-mono text-purple-400">MASTER DIRECTIVE</span>
+        </div>
+        <p class="text-[11px] text-slate-300 leading-relaxed">${thought}</p>
+      `;
+            logContainer.prepend(card);
+        }
+
+        function setLlmStatus(label, pulsing) {
+            const pill = document.getElementById('llm-status-pill');
+            pill.textContent = label;
+            pill.className = `text-[10px] font-mono px-2 py-0.5 rounded-full border ${pulsing
+                    ? 'bg-purple-500/20 text-purple-300 border-purple-400/40 animate-pulse'
+                    : label === 'FALLBACK'
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                }`;
+        }
+
+        function updateJsonViewer(obj) {
+            const viewer = document.getElementById('raw-json-viewer');
+            if (viewer) viewer.textContent = JSON.stringify(obj, null, 2);
+        }
+
+        function copyStateJson() {
+            const viewer = document.getElementById('raw-json-viewer');
+            if (!viewer) return;
+            const temp = document.createElement('textarea');
+            temp.value = viewer.textContent || JSON.stringify(gameState, null, 2);
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('State JSON copied to clipboard');
+        }
+
+        function switchConsoleTab(tab) {
+            ['talk', 'thoughts', 'personas', 'json'].forEach(t => {
+                document.getElementById(`console-tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tab) {
+                    btn.className = 'py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-amber-500/25 text-amber-200 border border-amber-500/30 transition';
+                } else {
+                    btn.className = 'py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition';
+                }
+            });
+            if (tab === 'json') {
+                updateJsonViewer(buildCompactGameStateForLLM(gameState.players[1]));
+            }
+            if (tab === 'talk') {
+                renderBoardTalkStream();
+            }
+        }
+
+        function toggleMasterConsole() {
+            const panel = document.getElementById('master-console-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        function openRulesModal() {
+            document.getElementById('rules-modal').classList.remove('hidden');
+            document.getElementById('rules-modal').classList.add('flex');
+        }
+
+        function closeRulesModal() {
+            document.getElementById('rules-modal').classList.add('hidden');
+            document.getElementById('rules-modal').classList.remove('flex');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-banner');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function resetGame() {
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('gameover-modal').classList.remove('flex');
+            activeSpeechBubbles = {};
+            gameState = createInitialState();
+            document.getElementById('console-tab-thoughts').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/25 text-xs text-amber-200">
+          <div class="font-bold text-[11px] text-amber-400 mb-0.5">NEW MATCH READY</div>
+          Gemini Agent Master is orchestrating Marcus, Evelyn, and Leo. Your move!
+        </div>
+      `;
+            updateJsonViewer(buildCompactGameStateForLLM(gameState.players[1]));
+            renderAll();
+        }
+
+        // Initialize on Window Load
+        window.onload = function () {
+            resetGame();
+        };
+    </script>
+</body>
+
+</html>

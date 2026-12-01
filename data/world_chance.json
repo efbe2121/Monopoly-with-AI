@@ -1,0 +1,266 @@
+[
+    {
+        "id": "wchance_1",
+        "title": "Direct Flight to GO",
+        "category": "Profit",
+        "text": "Direct Flight to GO. Advance directly to GO and collect $300.",
+        "action": "goto",
+        "target": 0,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_2",
+        "title": "Sovereign Bond Matures",
+        "category": "Profit",
+        "text": "Sovereign Bond Matures. Collect $250 from the Bank.",
+        "action": "cash",
+        "amount": 250
+    },
+    {
+        "id": "wchance_3",
+        "title": "Global Tech Dividend",
+        "category": "Profit",
+        "text": "Global Tech Dividend. Collect $200 from the Bank.",
+        "action": "cash",
+        "amount": 200
+    },
+    {
+        "id": "wchance_4",
+        "title": "Airline Alliance Rebate",
+        "category": "Profit",
+        "text": "Airline Alliance Rebate. Collect $150 from the Bank.",
+        "action": "cash",
+        "amount": 150
+    },
+    {
+        "id": "wchance_5",
+        "title": "Currency Arbitrage Gain",
+        "category": "Profit",
+        "text": "Currency Arbitrage Gain. Collect $100 from the Bank.",
+        "action": "cash",
+        "amount": 100
+    },
+    {
+        "id": "wchance_6",
+        "title": "Airport Hub Royalties",
+        "category": "Profit",
+        "text": "Airport Hub Royalties. Collect $50 for each International Airport you own.",
+        "action": "airport_bonus",
+        "amountPerAirport": 50
+    },
+    {
+        "id": "wchance_7",
+        "title": "Global Media Rights",
+        "category": "Profit",
+        "text": "Global Media Rights. Collect $40 from every active player.",
+        "action": "collect_all_players",
+        "amount": 40
+    },
+    {
+        "id": "wchance_8",
+        "title": "Diplomatic Immunity #1",
+        "category": "Profit",
+        "text": "Diplomatic Immunity. Keep this card until needed or traded to leave Jail free.",
+        "action": "jail_free"
+    },
+    {
+        "id": "wchance_9",
+        "title": "Diplomatic Immunity #2",
+        "category": "Profit",
+        "text": "Diplomatic Immunity. Keep this card until needed or traded to leave Jail free.",
+        "action": "jail_free"
+    },
+    {
+        "id": "wchance_10",
+        "title": "Fast-Track Visa",
+        "category": "Movement",
+        "text": "Fast-Track Visa. Advance to Inner Gate (Tile 52). If you pass GO, collect $300.",
+        "action": "goto",
+        "target": 52,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_11",
+        "title": "Private Jet to Zurich",
+        "category": "Movement",
+        "text": "Private Jet to Zurich. Advance directly to Zurich (Switzerland).",
+        "action": "goto",
+        "target": 95,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_12",
+        "title": "Wall Street Bell Ringing",
+        "category": "Movement",
+        "text": "Wall Street Bell Ringing. Advance to New York (USA). If you pass GO, collect $300.",
+        "action": "goto",
+        "target": 88,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_13",
+        "title": "Tech Summit in Tokyo",
+        "category": "Movement",
+        "text": "Tech Summit in Tokyo. Advance to Tokyo (Japan). If you pass GO, collect $300.",
+        "action": "goto",
+        "target": 77,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_14",
+        "title": "Fashion Week in Paris",
+        "category": "Movement",
+        "text": "Fashion Week in Paris. Advance to Paris (France). If you pass GO, collect $300.",
+        "action": "goto",
+        "target": 72,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_15",
+        "title": "K-Pop World Tour",
+        "category": "Movement",
+        "text": "K-Pop World Tour. Advance to Seoul (South Korea). If you pass GO, collect $300.",
+        "action": "goto",
+        "target": 51,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_16",
+        "title": "ASEAN Trade Fair",
+        "category": "Movement",
+        "text": "ASEAN Trade Fair. Advance to Jakarta (Indonesia). If you pass GO, collect $300.",
+        "action": "goto",
+        "target": 8,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_17",
+        "title": "Connecting Flight",
+        "category": "Movement",
+        "text": "Connecting Flight. Fly to the nearest International Airport. If owned, pay 2x the landing fee.",
+        "action": "nearest_railroad",
+        "rentMultiplier": 2
+    },
+    {
+        "id": "wchance_18",
+        "title": "Emergency Reroute",
+        "category": "Movement",
+        "text": "Emergency Reroute. Fly to the nearest International Airport. If owned, pay 2x the landing fee.",
+        "action": "nearest_railroad",
+        "rentMultiplier": 2
+    },
+    {
+        "id": "wchance_19",
+        "title": "Transatlantic Express",
+        "category": "Movement",
+        "text": "Transatlantic Express. Fly to JFK International (JFK). If you pass GO, collect $300.",
+        "action": "goto",
+        "target": 90,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_20",
+        "title": "Middle East Layover",
+        "category": "Movement",
+        "text": "Middle East Layover. Fly to Dubai Int'l (DXB). If you pass GO, collect $300.",
+        "action": "goto",
+        "target": 16,
+        "collectGo": true
+    },
+    {
+        "id": "wchance_21",
+        "title": "Global Grid Surge",
+        "category": "Movement",
+        "text": "Global Grid Surge. Advance to the nearest Utility. If owned, roll dice and pay 15x amount thrown.",
+        "action": "nearest_utility",
+        "diceMultiplier": 15
+    },
+    {
+        "id": "wchance_22",
+        "title": "Satellite Redirect",
+        "category": "Movement",
+        "text": "Satellite Redirect. Advance to the nearest Utility. If owned, roll dice and pay 15x amount thrown.",
+        "action": "nearest_utility",
+        "diceMultiplier": 15
+    },
+    {
+        "id": "wchance_23",
+        "title": "Flight Delay",
+        "category": "Movement",
+        "text": "Flight Delay. Go back 4 spaces.",
+        "action": "move_relative",
+        "steps": -4
+    },
+    {
+        "id": "wchance_24",
+        "title": "Missed Connection",
+        "category": "Movement",
+        "text": "Missed Connection. Go back 6 spaces.",
+        "action": "move_relative",
+        "steps": -6
+    },
+    {
+        "id": "wchance_25",
+        "title": "Customs & Tariff Fine",
+        "category": "Tax",
+        "text": "Customs & Tariff Fine. Pay $75 to the Bank.",
+        "action": "tax",
+        "amount": 75
+    },
+    {
+        "id": "wchance_26",
+        "title": "Airspace Violation Fee",
+        "category": "Tax",
+        "text": "Airspace Violation Fee. Pay $125 to the Bank.",
+        "action": "tax",
+        "amount": 125
+    },
+    {
+        "id": "wchance_27",
+        "title": "Emergency Visa Surcharge",
+        "category": "Tax",
+        "text": "Emergency Visa Surcharge. Pay $175 to the Bank.",
+        "action": "tax",
+        "amount": 175
+    },
+    {
+        "id": "wchance_28",
+        "title": "G20 Summit Host",
+        "category": "Tax",
+        "text": "G20 Summit Host. Pay $75 to every active player.",
+        "action": "pay_all_players",
+        "amount": 75
+    },
+    {
+        "id": "wchance_29",
+        "title": "Infrastructure Overhaul",
+        "category": "Tax",
+        "text": "Infrastructure Overhaul. Pay $40 per house and $150 per hotel.",
+        "action": "repairs",
+        "perHouse": 40,
+        "perHotel": 150
+    },
+    {
+        "id": "wchance_30",
+        "title": "Urban Seismic Retrofit",
+        "category": "Tax",
+        "text": "Urban Seismic Retrofit. Pay $25 per house and $100 per hotel.",
+        "action": "repairs",
+        "perHouse": 25,
+        "perHotel": 100
+    },
+    {
+        "id": "wchance_31",
+        "title": "Interpol Red Notice",
+        "category": "Tax",
+        "text": "Interpol Red Notice. Go directly to Jail. Do not pass GO, do not collect $300.",
+        "action": "jail"
+    },
+    {
+        "id": "wchance_32",
+        "title": "Border Security Hold",
+        "category": "Tax",
+        "text": "Border Security Hold. Go directly to Jail. Do not pass GO, do not collect $300.",
+        "action": "jail"
+    }
+]
