@@ -1,65 +1,3 @@
-// export const COLOR_STYLES = {
-//     brown: { bg: 'bg-[#8B4513]', border: 'border-[#A0522D]', text: 'text-amber-100', hex: '#8B4513', label: 'Brown' },
-//     lightblue: { bg: 'bg-sky-400', border: 'border-sky-300', text: 'text-slate-950', hex: '#38bdf8', label: 'Light Blue' },
-//     pink: { bg: 'bg-pink-500', border: 'border-pink-400', text: 'text-white', hex: '#ec4899', label: 'Pink' },
-//     orange: { bg: 'bg-orange-500', border: 'border-orange-400', text: 'text-slate-950', hex: '#f97316', label: 'Orange' },
-//     red: { bg: 'bg-red-600', border: 'border-red-400', text: 'text-white', hex: '#dc2626', label: 'Red' },
-//     yellow: { bg: 'bg-yellow-400', border: 'border-yellow-300', text: 'text-slate-950', hex: '#facc15', label: 'Yellow' },
-//     green: { bg: 'bg-emerald-600', border: 'border-emerald-400', text: 'text-white', hex: '#059669', label: 'Green' },
-//     darkblue: { bg: 'bg-blue-700', border: 'border-blue-500', text: 'text-white', hex: '#1d4ed8', label: 'Dark Blue' },
-//     railroad: { bg: 'bg-slate-600', border: 'border-slate-400', text: 'text-slate-100', hex: '#475569', label: 'Railroad' },
-//     utility: { bg: 'bg-teal-600', border: 'border-teal-400', text: 'text-teal-50', hex: '#0d9488', label: 'Utility' }
-// };
-
-// export const RAW_BOARD_TILES = [
-//     // Bottom Row: 0 -> 10 (Right to Left: row 11, col 11 -> 1)
-//     { id: 0, row: 11, col: 11, side: 'corner', type: 'go', name: 'GO', short: 'GO', subtitle: 'Collect $200' },
-//     { id: 1, row: 11, col: 10, side: 'bottom', type: 'property', name: 'Mediterranean Avenue', short: 'Mediterr.', color: 'brown', price: 60, rents: [2, 10, 30, 90, 160, 250], houseCost: 50, mortgage: 30 },
-//     { id: 2, row: 11, col: 9, side: 'bottom', type: 'chest', name: 'Community Chest', short: 'Comm. Chest', subtitle: 'Draw Card' },
-//     { id: 3, row: 11, col: 8, side: 'bottom', type: 'property', name: 'Baltic Avenue', short: 'Baltic Ave', color: 'brown', price: 60, rents: [4, 20, 60, 180, 320, 450], houseCost: 50, mortgage: 30 },
-//     { id: 4, row: 11, col: 7, side: 'bottom', type: 'tax', name: 'Income Tax', short: 'Income Tax', amount: 200 },
-//     { id: 5, row: 11, col: 6, side: 'bottom', type: 'railroad', name: 'Reading Railroad', short: 'Reading RR', color: 'railroad', price: 200, mortgage: 100 },
-//     { id: 6, row: 11, col: 5, side: 'bottom', type: 'property', name: 'Oriental Avenue', short: 'Oriental', color: 'lightblue', price: 100, rents: [6, 30, 90, 270, 400, 550], houseCost: 50, mortgage: 50 },
-//     { id: 7, row: 11, col: 4, side: 'bottom', type: 'chance', name: 'Chance', short: 'Chance', subtitle: 'Draw Card' },
-//     { id: 8, row: 11, col: 3, side: 'bottom', type: 'property', name: 'Vermont Avenue', short: 'Vermont', color: 'lightblue', price: 100, rents: [6, 30, 90, 270, 400, 550], houseCost: 50, mortgage: 50 },
-//     { id: 9, row: 11, col: 2, side: 'bottom', type: 'property', name: 'Connecticut Avenue', short: 'Connect.', color: 'lightblue', price: 120, rents: [8, 40, 100, 300, 450, 600], houseCost: 50, mortgage: 60 },
-//     { id: 10, row: 11, col: 1, side: 'corner', type: 'jail', name: 'Jail / Just Visiting', short: 'JAIL', subtitle: 'Just Visiting' },
-
-//     // Left Column: 11 -> 19 (Bottom to Top: row 10 -> 2, col 1)
-//     { id: 11, row: 10, col: 1, side: 'left', type: 'property', name: 'St. Charles Place', short: 'St. Charles', color: 'pink', price: 140, rents: [10, 50, 150, 450, 625, 750], houseCost: 100, mortgage: 70 },
-//     { id: 12, row: 9, col: 1, side: 'left', type: 'utility', name: 'Electric Company', short: 'Electric', color: 'utility', price: 150, mortgage: 75, utilityKind: 'electric' },
-//     { id: 13, row: 8, col: 1, side: 'left', type: 'property', name: 'States Avenue', short: 'States', color: 'pink', price: 140, rents: [10, 50, 150, 450, 625, 750], houseCost: 100, mortgage: 70 },
-//     { id: 14, row: 7, col: 1, side: 'left', type: 'property', name: 'Virginia Avenue', short: 'Virginia', color: 'pink', price: 160, rents: [12, 60, 180, 500, 700, 900], houseCost: 100, mortgage: 80 },
-//     { id: 15, row: 6, col: 1, side: 'left', type: 'railroad', name: 'Pennsylvania Railroad', short: 'Penn. RR', color: 'railroad', price: 200, mortgage: 100 },
-//     { id: 16, row: 5, col: 1, side: 'left', type: 'property', name: 'St. James Place', short: 'St. James', color: 'orange', price: 180, rents: [14, 70, 200, 550, 750, 950], houseCost: 100, mortgage: 90 },
-//     { id: 17, row: 4, col: 1, side: 'left', type: 'chest', name: 'Community Chest', short: 'Comm. Chest', subtitle: 'Draw Card' },
-//     { id: 18, row: 3, col: 1, side: 'left', type: 'property', name: 'Tennessee Avenue', short: 'Tennessee', color: 'orange', price: 180, rents: [14, 70, 200, 550, 750, 950], houseCost: 100, mortgage: 90 },
-//     { id: 19, row: 2, col: 1, side: 'left', type: 'property', name: 'New York Avenue', short: 'New York', color: 'orange', price: 200, rents: [16, 80, 220, 600, 800, 1000], houseCost: 100, mortgage: 100 },
-
-//     // Top Row: 20 -> 30 (Left to Right: row 1, col 1 -> 11)
-//     { id: 20, row: 1, col: 1, side: 'corner', type: 'parking', name: 'Free Parking', short: 'PARKING', subtitle: 'Free Rest' },
-//     { id: 21, row: 1, col: 2, side: 'top', type: 'property', name: 'Kentucky Avenue', short: 'Kentucky', color: 'red', price: 220, rents: [18, 90, 250, 700, 875, 1050], houseCost: 150, mortgage: 110 },
-//     { id: 22, row: 1, col: 3, side: 'top', type: 'chance', name: 'Chance', short: 'Chance', subtitle: 'Draw Card' },
-//     { id: 23, row: 1, col: 4, side: 'top', type: 'property', name: 'Indiana Avenue', short: 'Indiana', color: 'red', price: 220, rents: [18, 90, 250, 700, 875, 1050], houseCost: 150, mortgage: 110 },
-//     { id: 24, row: 1, col: 5, side: 'top', type: 'property', name: 'Illinois Avenue', short: 'Illinois', color: 'red', price: 240, rents: [20, 100, 300, 750, 925, 1100], houseCost: 150, mortgage: 120 },
-//     { id: 25, row: 1, col: 6, side: 'top', type: 'railroad', name: 'B. & O. Railroad', short: 'B&O RR', color: 'railroad', price: 200, mortgage: 100 },
-//     { id: 26, row: 1, col: 7, side: 'top', type: 'property', name: 'Atlantic Avenue', short: 'Atlantic', color: 'yellow', price: 260, rents: [22, 110, 330, 800, 975, 1150], houseCost: 150, mortgage: 130 },
-//     { id: 27, row: 1, col: 8, side: 'top', type: 'property', name: 'Ventnor Avenue', short: 'Ventnor', color: 'yellow', price: 260, rents: [22, 110, 330, 800, 975, 1150], houseCost: 150, mortgage: 130 },
-//     { id: 28, row: 1, col: 9, side: 'top', type: 'utility', name: 'Water Works', short: 'Water Wks', color: 'utility', price: 150, mortgage: 75, utilityKind: 'water' },
-//     { id: 29, row: 1, col: 10, side: 'top', type: 'property', name: 'Marvin Gardens', short: 'Marvin Gdn', color: 'yellow', price: 280, rents: [24, 120, 360, 850, 1025, 1200], houseCost: 150, mortgage: 140 },
-//     { id: 30, row: 1, col: 11, side: 'corner', type: 'gotojail', name: 'Go To Jail', short: 'TO JAIL', subtitle: 'Go Directly' },
-
-//     // Right Column: 31 -> 39 (Top to Bottom: row 2 -> 10, col 11)
-//     { id: 31, row: 2, col: 11, side: 'right', type: 'property', name: 'Pacific Avenue', short: 'Pacific', color: 'green', price: 300, rents: [26, 130, 390, 900, 1100, 1275], houseCost: 200, mortgage: 150 },
-//     { id: 32, row: 3, col: 11, side: 'right', type: 'property', name: 'North Carolina Avenue', short: 'N. Carolina', color: 'green', price: 300, rents: [26, 130, 390, 900, 1100, 1275], houseCost: 200, mortgage: 150 },
-//     { id: 33, row: 4, col: 11, side: 'right', type: 'chest', name: 'Community Chest', short: 'Comm. Chest', subtitle: 'Draw Card' },
-//     { id: 34, row: 5, col: 11, side: 'right', type: 'property', name: 'Pennsylvania Avenue', short: 'Penn. Ave', color: 'green', price: 320, rents: [28, 150, 450, 1000, 1200, 1400], houseCost: 200, mortgage: 160 },
-//     { id: 35, row: 6, col: 11, side: 'right', type: 'railroad', name: 'Short Line Railroad', short: 'Short Line', color: 'railroad', price: 200, mortgage: 100 },
-//     { id: 36, row: 7, col: 11, side: 'right', type: 'chance', name: 'Chance', short: 'Chance', subtitle: 'Draw Card' },
-//     { id: 37, row: 8, col: 11, side: 'right', type: 'property', name: 'Park Place', short: 'Park Place', color: 'darkblue', price: 350, rents: [35, 175, 500, 1100, 1300, 1500], houseCost: 200, mortgage: 175 },
-//     { id: 38, row: 9, col: 11, side: 'right', type: 'tax', name: 'Luxury Tax', short: 'Luxury Tax', amount: 100 },
-//     { id: 39, row: 10, col: 11, side: 'right', type: 'property', name: 'Boardwalk', short: 'Boardwalk', color: 'darkblue', price: 400, rents: [50, 200, 600, 1400, 1700, 2000], houseCost: 200, mortgage: 200 }
-// ];
 export const COLOR_STYLES = {
     "brown": {
         "bg": "bg-[#8B4513]",
@@ -288,6 +226,8 @@ export const BOARD_CONFIGS = {
         "gridSize": 11,
         "tileCount": 40,
         "goSalary": 200,
+        "payDayTileId": null,
+        "payDaySalary": 0,
         "jailTileId": 10,
         "defaultSelectedTileId": 39,
         "defaultStartingMoney": 1500,
@@ -307,12 +247,14 @@ export const BOARD_CONFIGS = {
     "world": {
         "id": "world",
         "name": "World Edition",
-        "subtitle": "96 Tiles • 20 Countries • 12 Airports",
-        "gridSize": 14,
-        "tileCount": 96,
-        "goSalary": 300,
-        "jailTileId": 13,
-        "defaultSelectedTileId": 95,
+        "subtitle": "86 Tiles • 20 Countries • 11 Airports",
+        "gridSize": 13,
+        "tileCount": 86,
+        "goSalary": 400,
+        "payDayTileId": 32,
+        "payDaySalary": 200,
+        "jailTileId": 12,
+        "defaultSelectedTileId": 85,
         "defaultStartingMoney": 2500,
         "defaultBankHouses": 80,
         "defaultBankHotels": 30,
@@ -990,22 +932,30 @@ export const RAW_BOARD_TILES = [
     }
 ];
 
+/**
+ * 86-Tile World Edition (13x13 Double-Ring with Row 7 Crossover Corridor)
+ * - Outer Ring: 47 tiles (Row/Col 1 & 13, excluding Row 7 Col 1 gap)
+ * - Inner Ring: 39 tiles (Row/Col 2 & 12, excluding Row 7 Col 2 gap)
+ * - 20 Countries (47 Cities), 11 Int'l Airports ($50 x owned), 4 Utilities, 6 Chance, 5 Chest, 5 Taxes, 8 Corners
+ * - GO (Tile 0): +$400 | Pay Day (Tile 32): +$200
+ */
 export const WORLD_BOARD_TILES = [
+    // OUTER BOTTOM: 0 -> 12 (Row 13, Col 13 -> 1)
     {
         "id": 0,
-        "row": 14,
-        "col": 14,
+        "row": 13,
+        "col": 13,
         "side": "corner",
         "ring": "outer",
         "type": "go",
         "name": "GO",
         "short": "GO",
-        "subtitle": "Collect $300"
+        "subtitle": "Collect $400"
     },
     {
         "id": 1,
-        "row": 14,
-        "col": 13,
+        "row": 13,
+        "col": 12,
         "side": "bottom",
         "ring": "outer",
         "type": "property",
@@ -1027,8 +977,8 @@ export const WORLD_BOARD_TILES = [
     },
     {
         "id": 2,
-        "row": 14,
-        "col": 12,
+        "row": 13,
+        "col": 11,
         "side": "bottom",
         "ring": "outer",
         "type": "chest",
@@ -1038,8 +988,8 @@ export const WORLD_BOARD_TILES = [
     },
     {
         "id": 3,
-        "row": 14,
-        "col": 11,
+        "row": 13,
+        "col": 10,
         "side": "bottom",
         "ring": "outer",
         "type": "property",
@@ -1061,8 +1011,8 @@ export const WORLD_BOARD_TILES = [
     },
     {
         "id": 4,
-        "row": 14,
-        "col": 10,
+        "row": 13,
+        "col": 9,
         "side": "bottom",
         "ring": "outer",
         "type": "tax",
@@ -1072,22 +1022,7 @@ export const WORLD_BOARD_TILES = [
     },
     {
         "id": 5,
-        "row": 14,
-        "col": 9,
-        "side": "bottom",
-        "ring": "outer",
-        "type": "railroad",
-        "isAirport": true,
-        "name": "Soekarno-Hatta Int'l",
-        "short": "CGK",
-        "color": "airport",
-        "flag": "✈️",
-        "price": 200,
-        "mortgage": 100
-    },
-    {
-        "id": 6,
-        "row": 14,
+        "row": 13,
         "col": 8,
         "side": "bottom",
         "ring": "outer",
@@ -1109,8 +1044,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 40
     },
     {
-        "id": 7,
-        "row": 14,
+        "id": 6,
+        "row": 13,
         "col": 7,
         "side": "bottom",
         "ring": "outer",
@@ -1132,8 +1067,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 40
     },
     {
-        "id": 8,
-        "row": 14,
+        "id": 7,
+        "row": 13,
         "col": 6,
         "side": "bottom",
         "ring": "outer",
@@ -1155,47 +1090,24 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 50
     },
     {
-        "id": 9,
-        "row": 14,
+        "id": 8,
+        "row": 13,
         "col": 5,
         "side": "bottom",
         "ring": "outer",
         "type": "railroad",
         "isAirport": true,
-        "name": "Indira Gandhi Int'l",
-        "short": "DEL",
+        "name": "Soekarno-Hatta Int'l",
+        "short": "CGK",
         "color": "airport",
         "flag": "✈️",
         "price": 200,
         "mortgage": 100
     },
     {
-        "id": 10,
-        "row": 14,
+        "id": 9,
+        "row": 13,
         "col": 4,
-        "side": "bottom",
-        "ring": "outer",
-        "type": "property",
-        "name": "Jaipur",
-        "short": "Jaipur",
-        "color": "india",
-        "flag": "🇮🇳",
-        "price": 100,
-        "rents": [
-            8,
-            40,
-            120,
-            340,
-            520,
-            700
-        ],
-        "houseCost": 80,
-        "mortgage": 50
-    },
-    {
-        "id": 11,
-        "row": 14,
-        "col": 3,
         "side": "bottom",
         "ring": "outer",
         "type": "property",
@@ -1216,8 +1128,22 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 50
     },
     {
-        "id": 12,
-        "row": 14,
+        "id": 10,
+        "row": 13,
+        "col": 3,
+        "side": "bottom",
+        "ring": "outer",
+        "type": "utility",
+        "name": "Hydro Power Grid",
+        "short": "Hydro",
+        "color": "utility",
+        "price": 150,
+        "mortgage": 75,
+        "utilityKind": "water"
+    },
+    {
+        "id": 11,
+        "row": 13,
         "col": 2,
         "side": "bottom",
         "ring": "outer",
@@ -1239,8 +1165,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 60
     },
     {
-        "id": 13,
-        "row": 14,
+        "id": 12,
+        "row": 13,
         "col": 1,
         "side": "corner",
         "ring": "outer",
@@ -1249,9 +1175,11 @@ export const WORLD_BOARD_TILES = [
         "short": "JAIL",
         "subtitle": "Visiting"
     },
+
+    // OUTER LEFT LOWER: 13 -> 17 (Row 12 -> 8, Col 1)
     {
-        "id": 14,
-        "row": 13,
+        "id": 13,
+        "row": 12,
         "col": 1,
         "side": "left",
         "ring": "outer",
@@ -1273,8 +1201,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 60
     },
     {
-        "id": 15,
-        "row": 12,
+        "id": 14,
+        "row": 11,
         "col": 1,
         "side": "left",
         "ring": "outer",
@@ -1296,8 +1224,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 70
     },
     {
-        "id": 16,
-        "row": 11,
+        "id": 15,
+        "row": 10,
         "col": 1,
         "side": "left",
         "ring": "outer",
@@ -1311,45 +1239,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 17,
-        "row": 10,
-        "col": 1,
-        "side": "left",
-        "ring": "outer",
-        "type": "utility",
-        "name": "Hydro Power Grid",
-        "short": "Hydro",
-        "color": "utility",
-        "price": 150,
-        "mortgage": 75,
-        "utilityKind": "water"
-    },
-    {
-        "id": 18,
+        "id": 16,
         "row": 9,
-        "col": 1,
-        "side": "left",
-        "ring": "outer",
-        "type": "property",
-        "name": "Guadalajara",
-        "short": "Guadalaj.",
-        "color": "mexico",
-        "flag": "🇲🇽",
-        "price": 140,
-        "rents": [
-            14,
-            70,
-            200,
-            540,
-            780,
-            1020
-        ],
-        "houseCost": 120,
-        "mortgage": 70
-    },
-    {
-        "id": 19,
-        "row": 8,
         "col": 1,
         "side": "left",
         "ring": "outer",
@@ -1371,8 +1262,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 70
     },
     {
-        "id": 20,
-        "row": 7,
+        "id": 17,
+        "row": 8,
         "col": 1,
         "side": "left",
         "ring": "outer",
@@ -1393,9 +1284,13 @@ export const WORLD_BOARD_TILES = [
         "houseCost": 120,
         "mortgage": 80
     },
+
+    // --- ROW 7 CROSSOVER CORRIDOR (Outer 17 -> Red Arrow Right -> Inner 18) ---
+
+    // INNER LEFT LOWER: 18 -> 22 (Row 8 -> 12, Col 2)
     {
-        "id": 21,
-        "row": 7,
+        "id": 18,
+        "row": 8,
         "col": 2,
         "side": "left",
         "ring": "inner",
@@ -1405,30 +1300,7 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 22,
-        "row": 8,
-        "col": 2,
-        "side": "left",
-        "ring": "inner",
-        "type": "property",
-        "name": "Salvador",
-        "short": "Salvador",
-        "color": "brazil",
-        "flag": "🇧🇷",
-        "price": 160,
-        "rents": [
-            16,
-            80,
-            240,
-            640,
-            900,
-            1180
-        ],
-        "houseCost": 140,
-        "mortgage": 80
-    },
-    {
-        "id": 23,
+        "id": 19,
         "row": 9,
         "col": 2,
         "side": "left",
@@ -1451,7 +1323,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 80
     },
     {
-        "id": 24,
+        "id": 20,
         "row": 10,
         "col": 2,
         "side": "left",
@@ -1466,19 +1338,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 25,
+        "id": 21,
         "row": 11,
-        "col": 2,
-        "side": "left",
-        "ring": "inner",
-        "type": "chest",
-        "name": "World Chest",
-        "short": "Chest",
-        "subtitle": "Draw Card"
-    },
-    {
-        "id": 26,
-        "row": 12,
         "col": 2,
         "side": "left",
         "ring": "inner",
@@ -1500,8 +1361,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 90
     },
     {
-        "id": 27,
-        "row": 13,
+        "id": 22,
+        "row": 12,
         "col": 2,
         "side": "corner",
         "ring": "inner",
@@ -1510,9 +1371,11 @@ export const WORLD_BOARD_TILES = [
         "short": "HUB",
         "subtitle": "Safe Rest"
     },
+
+    // INNER BOTTOM: 23 -> 32 (Row 12, Col 3 -> 12)
     {
-        "id": 28,
-        "row": 13,
+        "id": 23,
+        "row": 12,
         "col": 3,
         "side": "bottom",
         "ring": "inner",
@@ -1534,8 +1397,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 90
     },
     {
-        "id": 29,
-        "row": 13,
+        "id": 24,
+        "row": 12,
         "col": 4,
         "side": "bottom",
         "ring": "inner",
@@ -1557,8 +1420,8 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 30,
-        "row": 13,
+        "id": 25,
+        "row": 12,
         "col": 5,
         "side": "bottom",
         "ring": "inner",
@@ -1572,32 +1435,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 31,
-        "row": 13,
+        "id": 26,
+        "row": 12,
         "col": 6,
-        "side": "bottom",
-        "ring": "inner",
-        "type": "property",
-        "name": "Gdańsk",
-        "short": "Gdańsk",
-        "color": "poland",
-        "flag": "🇵🇱",
-        "price": 200,
-        "rents": [
-            22,
-            110,
-            340,
-            860,
-            1175,
-            1500
-        ],
-        "houseCost": 180,
-        "mortgage": 100
-    },
-    {
-        "id": 32,
-        "row": 13,
-        "col": 7,
         "side": "bottom",
         "ring": "inner",
         "type": "property",
@@ -1618,9 +1458,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 33,
-        "row": 13,
-        "col": 8,
+        "id": 27,
+        "row": 12,
+        "col": 7,
         "side": "bottom",
         "ring": "inner",
         "type": "property",
@@ -1641,9 +1481,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 110
     },
     {
-        "id": 34,
-        "row": 13,
-        "col": 9,
+        "id": 28,
+        "row": 12,
+        "col": 8,
         "side": "bottom",
         "ring": "inner",
         "type": "tax",
@@ -1652,9 +1492,9 @@ export const WORLD_BOARD_TILES = [
         "amount": 200
     },
     {
-        "id": 35,
-        "row": 13,
-        "col": 10,
+        "id": 29,
+        "row": 12,
+        "col": 9,
         "side": "bottom",
         "ring": "inner",
         "type": "property",
@@ -1675,9 +1515,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 110
     },
     {
-        "id": 36,
-        "row": 13,
-        "col": 11,
+        "id": 30,
+        "row": 12,
+        "col": 10,
         "side": "bottom",
         "ring": "inner",
         "type": "property",
@@ -1698,9 +1538,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 110
     },
     {
-        "id": 37,
-        "row": 13,
-        "col": 12,
+        "id": 31,
+        "row": 12,
+        "col": 11,
         "side": "bottom",
         "ring": "inner",
         "type": "property",
@@ -1721,20 +1561,22 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 120
     },
     {
-        "id": 38,
-        "row": 13,
-        "col": 13,
+        "id": 32,
+        "row": 12,
+        "col": 12,
         "side": "corner",
         "ring": "inner",
-        "type": "innergate",
-        "name": "Inner Gate",
-        "short": "INNER",
-        "subtitle": "Ring Entry"
+        "type": "payday",
+        "name": "Pay Day",
+        "short": "PAY DAY",
+        "subtitle": "Pass +$200"
     },
+
+    // INNER RIGHT: 33 -> 42 (Row 11 -> 2, Col 12)
     {
-        "id": 39,
-        "row": 12,
-        "col": 13,
+        "id": 33,
+        "row": 11,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "railroad",
@@ -1747,9 +1589,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 40,
-        "row": 11,
-        "col": 13,
+        "id": 34,
+        "row": 10,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "property",
@@ -1770,9 +1612,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 120
     },
     {
-        "id": 41,
-        "row": 10,
-        "col": 13,
+        "id": 35,
+        "row": 9,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "property",
@@ -1793,9 +1635,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 130
     },
     {
-        "id": 42,
-        "row": 9,
-        "col": 13,
+        "id": 36,
+        "row": 8,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "utility",
@@ -1807,32 +1649,9 @@ export const WORLD_BOARD_TILES = [
         "utilityKind": "electric"
     },
     {
-        "id": 43,
-        "row": 8,
-        "col": 13,
-        "side": "right",
-        "ring": "inner",
-        "type": "property",
-        "name": "Chengdu",
-        "short": "Chengdu",
-        "color": "china",
-        "flag": "🇨🇳",
-        "price": 260,
-        "rents": [
-            32,
-            160,
-            490,
-            1225,
-            1625,
-            2025
-        ],
-        "houseCost": 240,
-        "mortgage": 130
-    },
-    {
-        "id": 44,
+        "id": 37,
         "row": 7,
-        "col": 13,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "property",
@@ -1853,9 +1672,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 130
     },
     {
-        "id": 45,
+        "id": 38,
         "row": 6,
-        "col": 13,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "property",
@@ -1876,9 +1695,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 140
     },
     {
-        "id": 46,
+        "id": 39,
         "row": 5,
-        "col": 13,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "railroad",
@@ -1891,9 +1710,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 47,
+        "id": 40,
         "row": 4,
-        "col": 13,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "chance",
@@ -1902,9 +1721,9 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 48,
+        "id": 41,
         "row": 3,
-        "col": 13,
+        "col": 12,
         "side": "right",
         "ring": "inner",
         "type": "chest",
@@ -1913,9 +1732,9 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 49,
+        "id": 42,
         "row": 2,
-        "col": 13,
+        "col": 12,
         "side": "corner",
         "ring": "inner",
         "type": "gotojail",
@@ -1923,31 +1742,10 @@ export const WORLD_BOARD_TILES = [
         "short": "INTERPOL",
         "subtitle": "To Jail"
     },
+
+    // INNER TOP: 43 -> 52 (Row 2, Col 11 -> 2)
     {
-        "id": 50,
-        "row": 2,
-        "col": 12,
-        "side": "top",
-        "ring": "inner",
-        "type": "property",
-        "name": "Jeju",
-        "short": "Jeju",
-        "color": "south_korea",
-        "flag": "🇰🇷",
-        "price": 280,
-        "rents": [
-            36,
-            180,
-            540,
-            1350,
-            1775,
-            2200
-        ],
-        "houseCost": 260,
-        "mortgage": 140
-    },
-    {
-        "id": 51,
+        "id": 43,
         "row": 2,
         "col": 11,
         "side": "top",
@@ -1970,7 +1768,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 140
     },
     {
-        "id": 52,
+        "id": 44,
         "row": 2,
         "col": 10,
         "side": "top",
@@ -1993,7 +1791,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 150
     },
     {
-        "id": 53,
+        "id": 45,
         "row": 2,
         "col": 9,
         "side": "top",
@@ -2008,7 +1806,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 54,
+        "id": 46,
         "row": 2,
         "col": 8,
         "side": "top",
@@ -2019,7 +1817,7 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 55,
+        "id": 47,
         "row": 2,
         "col": 7,
         "side": "top",
@@ -2042,7 +1840,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 150
     },
     {
-        "id": 56,
+        "id": 48,
         "row": 2,
         "col": 6,
         "side": "top",
@@ -2065,7 +1863,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 150
     },
     {
-        "id": 57,
+        "id": 49,
         "row": 2,
         "col": 5,
         "side": "top",
@@ -2088,7 +1886,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 160
     },
     {
-        "id": 58,
+        "id": 50,
         "row": 2,
         "col": 4,
         "side": "top",
@@ -2099,7 +1897,7 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 59,
+        "id": 51,
         "row": 2,
         "col": 3,
         "side": "top",
@@ -2110,7 +1908,7 @@ export const WORLD_BOARD_TILES = [
         "amount": 250
     },
     {
-        "id": 60,
+        "id": 52,
         "row": 2,
         "col": 2,
         "side": "corner",
@@ -2120,8 +1918,10 @@ export const WORLD_BOARD_TILES = [
         "short": "SUMMIT",
         "subtitle": "Free Rest"
     },
+
+    // INNER LEFT UPPER: 53 -> 56 (Row 3 -> 6, Col 2)
     {
-        "id": 61,
+        "id": 53,
         "row": 3,
         "col": 2,
         "side": "left",
@@ -2136,7 +1936,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 62,
+        "id": 54,
         "row": 4,
         "col": 2,
         "side": "left",
@@ -2159,7 +1959,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 160
     },
     {
-        "id": 63,
+        "id": 55,
         "row": 5,
         "col": 2,
         "side": "left",
@@ -2182,7 +1982,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 160
     },
     {
-        "id": 64,
+        "id": 56,
         "row": 6,
         "col": 2,
         "side": "left",
@@ -2204,8 +2004,12 @@ export const WORLD_BOARD_TILES = [
         "houseCost": 300,
         "mortgage": 170
     },
+
+    // --- ROW 7 CROSSOVER CORRIDOR (Inner 56 -> Red Arrow Left -> Outer 57) ---
+
+    // OUTER LEFT UPPER: 57 -> 62 (Row 6 -> 1, Col 1)
     {
-        "id": 65,
+        "id": 57,
         "row": 6,
         "col": 1,
         "side": "left",
@@ -2216,7 +2020,7 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 66,
+        "id": 58,
         "row": 5,
         "col": 1,
         "side": "left",
@@ -2230,7 +2034,7 @@ export const WORLD_BOARD_TILES = [
         "utilityKind": "fiber"
     },
     {
-        "id": 67,
+        "id": 59,
         "row": 4,
         "col": 1,
         "side": "left",
@@ -2253,7 +2057,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 170
     },
     {
-        "id": 68,
+        "id": 60,
         "row": 3,
         "col": 1,
         "side": "left",
@@ -2276,7 +2080,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 170
     },
     {
-        "id": 69,
+        "id": 61,
         "row": 2,
         "col": 1,
         "side": "left",
@@ -2299,7 +2103,7 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 180
     },
     {
-        "id": 70,
+        "id": 62,
         "row": 1,
         "col": 1,
         "side": "corner",
@@ -2309,33 +2113,12 @@ export const WORLD_BOARD_TILES = [
         "short": "PARKING",
         "subtitle": "Free Rest"
     },
+
+    // OUTER TOP: 63 -> 74 (Row 1, Col 2 -> 13)
     {
-        "id": 71,
+        "id": 63,
         "row": 1,
         "col": 2,
-        "side": "top",
-        "ring": "outer",
-        "type": "property",
-        "name": "Lyon",
-        "short": "Lyon",
-        "color": "france",
-        "flag": "🇫🇷",
-        "price": 360,
-        "rents": [
-            52,
-            260,
-            780,
-            1875,
-            2475,
-            3000
-        ],
-        "houseCost": 340,
-        "mortgage": 180
-    },
-    {
-        "id": 72,
-        "row": 1,
-        "col": 3,
         "side": "top",
         "ring": "outer",
         "type": "property",
@@ -2356,9 +2139,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 180
     },
     {
-        "id": 73,
+        "id": 64,
         "row": 1,
-        "col": 4,
+        "col": 3,
         "side": "top",
         "ring": "outer",
         "type": "property",
@@ -2379,9 +2162,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 190
     },
     {
-        "id": 74,
+        "id": 65,
         "row": 1,
-        "col": 5,
+        "col": 4,
         "side": "top",
         "ring": "outer",
         "type": "railroad",
@@ -2394,9 +2177,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 75,
+        "id": 66,
         "row": 1,
-        "col": 6,
+        "col": 5,
         "side": "top",
         "ring": "outer",
         "type": "chest",
@@ -2405,9 +2188,9 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 76,
+        "id": 67,
         "row": 1,
-        "col": 7,
+        "col": 6,
         "side": "top",
         "ring": "outer",
         "type": "property",
@@ -2428,9 +2211,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 200
     },
     {
-        "id": 77,
+        "id": 68,
         "row": 1,
-        "col": 8,
+        "col": 7,
         "side": "top",
         "ring": "outer",
         "type": "property",
@@ -2451,9 +2234,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 200
     },
     {
-        "id": 78,
+        "id": 69,
         "row": 1,
-        "col": 9,
+        "col": 8,
         "side": "top",
         "ring": "outer",
         "type": "property",
@@ -2474,9 +2257,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 210
     },
     {
-        "id": 79,
+        "id": 70,
         "row": 1,
-        "col": 10,
+        "col": 9,
         "side": "top",
         "ring": "outer",
         "type": "chance",
@@ -2485,9 +2268,9 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 80,
+        "id": 71,
         "row": 1,
-        "col": 11,
+        "col": 10,
         "side": "top",
         "ring": "outer",
         "type": "railroad",
@@ -2500,9 +2283,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 81,
+        "id": 72,
         "row": 1,
-        "col": 12,
+        "col": 11,
         "side": "top",
         "ring": "outer",
         "type": "tax",
@@ -2511,9 +2294,9 @@ export const WORLD_BOARD_TILES = [
         "amount": 300
     },
     {
-        "id": 82,
+        "id": 73,
         "row": 1,
-        "col": 13,
+        "col": 12,
         "side": "top",
         "ring": "outer",
         "type": "utility",
@@ -2525,9 +2308,9 @@ export const WORLD_BOARD_TILES = [
         "utilityKind": "satellite"
     },
     {
-        "id": 83,
+        "id": 74,
         "row": 1,
-        "col": 14,
+        "col": 13,
         "side": "corner",
         "ring": "outer",
         "type": "gotojail",
@@ -2535,33 +2318,12 @@ export const WORLD_BOARD_TILES = [
         "short": "TO JAIL",
         "subtitle": "Go Directly"
     },
+
+    // OUTER RIGHT: 75 -> 85 (Row 2 -> 12, Col 13)
     {
-        "id": 84,
+        "id": 75,
         "row": 2,
-        "col": 14,
-        "side": "right",
-        "ring": "outer",
-        "type": "property",
-        "name": "Manchester",
-        "short": "Manch.",
-        "color": "uk",
-        "flag": "🇬🇧",
-        "price": 420,
-        "rents": [
-            64,
-            320,
-            940,
-            2225,
-            2900,
-            3500
-        ],
-        "houseCost": 380,
-        "mortgage": 210
-    },
-    {
-        "id": 85,
-        "row": 3,
-        "col": 14,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "property",
@@ -2582,9 +2344,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 210
     },
     {
-        "id": 86,
-        "row": 4,
-        "col": 14,
+        "id": 76,
+        "row": 3,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "property",
@@ -2605,9 +2367,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 220
     },
     {
-        "id": 87,
-        "row": 5,
-        "col": 14,
+        "id": 77,
+        "row": 4,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "property",
@@ -2628,9 +2390,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 230
     },
     {
-        "id": 88,
-        "row": 6,
-        "col": 14,
+        "id": 78,
+        "row": 5,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "property",
@@ -2651,9 +2413,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 230
     },
     {
-        "id": 89,
-        "row": 7,
-        "col": 14,
+        "id": 79,
+        "row": 6,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "property",
@@ -2674,9 +2436,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 240
     },
     {
-        "id": 90,
-        "row": 8,
-        "col": 14,
+        "id": 80,
+        "row": 7,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "railroad",
@@ -2689,9 +2451,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 100
     },
     {
-        "id": 91,
-        "row": 9,
-        "col": 14,
+        "id": 81,
+        "row": 8,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "chest",
@@ -2700,9 +2462,9 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 92,
-        "row": 10,
-        "col": 14,
+        "id": 82,
+        "row": 9,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "chance",
@@ -2711,9 +2473,9 @@ export const WORLD_BOARD_TILES = [
         "subtitle": "Draw Card"
     },
     {
-        "id": 93,
-        "row": 11,
-        "col": 14,
+        "id": 83,
+        "row": 10,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "property",
@@ -2734,9 +2496,9 @@ export const WORLD_BOARD_TILES = [
         "mortgage": 250
     },
     {
-        "id": 94,
-        "row": 12,
-        "col": 14,
+        "id": 84,
+        "row": 11,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "tax",
@@ -2745,9 +2507,9 @@ export const WORLD_BOARD_TILES = [
         "amount": 350
     },
     {
-        "id": 95,
-        "row": 13,
-        "col": 14,
+        "id": 85,
+        "row": 12,
+        "col": 13,
         "side": "right",
         "ring": "outer",
         "type": "property",

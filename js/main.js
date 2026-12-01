@@ -10,8 +10,9 @@ import { BoardRenderer } from './ui/BoardRenderer.js';
 import { UIManager } from './ui/UIManager.js';
 
 /**
- * Top-level OOP Application Controller orchestrating Classic (40-tile) & World Edition (96-tile)
- * matches, Main Menu, Roll-Off & Celebration stage, Double-Door transitions, and all AI engines.
+ * Top-level OOP Application Controller orchestrating Classic (40-tile) & World Edition (86-tile)
+ * matches, Main Menu, Roll-Off & Celebration stage, Double-Door transitions, collapsible AI Console
+ * drawer, and all AI engines.
  */
 class MonopolyApp {
     constructor() {
@@ -27,10 +28,12 @@ class MonopolyApp {
         this.ui = null;
         this.customAgentRoles = {};
         this._isTransitioning = false;
+        this._escBound = false;
     }
 
     async init() {
         this.exposeWindowHandlers();
+        this.bindGlobalShortcuts();
         this.resetGame(false);
         this.ui.showScreen('menu');
         this.ui.syncMainMenuInputs();
@@ -48,6 +51,30 @@ class MonopolyApp {
                 banner.classList.remove('hidden');
                 banner.textContent = `⚠️ Could not load card JSON databases (${err.message}). Launch via ./start_monopoly.command or python3 server.py.`;
             }
+        }
+    }
+
+    bindGlobalShortcuts() {
+        if (this._escBound) return;
+        this._escBound = true;
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                this.setMasterConsoleOpen(false);
+            }
+        });
+    }
+
+    setMasterConsoleOpen(isOpen) {
+        const panel = document.getElementById('master-console-panel');
+        const backdrop = document.getElementById('console-drawer-backdrop');
+        const toggleBtn = document.getElementById('btn-toggle-console');
+        if (!panel) return;
+
+        panel.classList.toggle('hidden', !isOpen);
+        backdrop?.classList.toggle('hidden', !isOpen);
+        if (toggleBtn) {
+            toggleBtn.classList.toggle('bg-amber-500/20', isOpen);
+            toggleBtn.classList.toggle('border-amber-300', isOpen);
         }
     }
 
@@ -92,6 +119,7 @@ class MonopolyApp {
         this.boardRenderer = new BoardRenderer(this.state, this.buildEngine, uiCallbacks);
         this.ui = new UIManager(this.state, this.boardRenderer, this.buildEngine, this.tradeEngine, this.agentMaster);
 
+        this.setMasterConsoleOpen(false);
         document.getElementById('gameover-modal')?.classList.add('hidden');
         document.getElementById('gameover-modal')?.classList.remove('flex');
 
@@ -248,6 +276,7 @@ class MonopolyApp {
         window.appExitToMenu = async () => {
             if (this._isTransitioning) return;
             this._isTransitioning = true;
+            this.setMasterConsoleOpen(false);
 
             await this.ui.runDoorTransition('close', () => {
                 this.resetGame(true);
@@ -415,7 +444,9 @@ class MonopolyApp {
         };
 
         window.appToggleMasterConsole = () => {
-            document.getElementById('master-console-panel')?.classList.toggle('hidden');
+            const panel = document.getElementById('master-console-panel');
+            if (!panel) return;
+            this.setMasterConsoleOpen(panel.classList.contains('hidden'));
         };
 
         window.appOpenRulesModal = () => {

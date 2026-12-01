@@ -4,7 +4,7 @@ import { renderPlayerAvatarHtml, renderDeedArtworkHtml } from './AssetPlaceholde
 
 /**
  * Manages Main Menu, Roll-Off & Celebration screen, Double-Door transitions,
- * Cyber-Navy & Gold sidebars, 2-Column Deed Inspector with artwork placeholders,
+ * Cyber-Navy & Gold center-hub roster, Top/Bottom Deed Inspector with artwork,
  * Trade Modal, Build & Mortgage Modal, and Toast/Logs.
  */
 export class UIManager {
@@ -74,6 +74,7 @@ export class UIManager {
 
     syncMainMenuInputs() {
         const isWorld = this.state.isWorldMode();
+        const tileCount = this.state.getTileCount();
 
         const startEl = document.getElementById('setting-starting-money');
         const housesEl = document.getElementById('setting-bank-houses');
@@ -91,7 +92,7 @@ export class UIManager {
 
         const menuBadge = document.getElementById('menu-edition-badge');
         if (menuBadge) {
-            menuBadge.textContent = isWorld ? '96-Tile World Edition' : '40-Tile Official Rules';
+            menuBadge.textContent = isWorld ? `${tileCount}-Tile World Edition` : '40-Tile Official Rules';
         }
 
         const classicBtn = document.getElementById('btn-mode-classic');
@@ -232,10 +233,13 @@ export class UIManager {
     updateHeaderBadges() {
         const cfg = this.state.boardConfig;
         const isWorld = this.state.isWorldMode();
+        const tileCount = this.state.getTileCount();
+        const airportCount = this.state.getRailroadTileIds().length;
+        const payDaySalary = this.state.getPayDaySalary();
 
         const editionBadge = document.getElementById('header-edition-badge');
         if (editionBadge) {
-            editionBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isWorld ? 'bg-sky-400' : 'bg-amber-400'} animate-pulse"></span> ${isWorld ? '96-Tile World Edition' : '40-Tile Official Rules'}`;
+            editionBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isWorld ? 'bg-sky-400' : 'bg-amber-400'} animate-pulse"></span> ${isWorld ? `${tileCount}-Tile World Edition` : '40-Tile Official Rules'}`;
             editionBadge.className = isWorld
                 ? 'hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/35'
                 : 'hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/35';
@@ -243,8 +247,9 @@ export class UIManager {
 
         const editionSub = document.getElementById('header-edition-subtitle');
         if (editionSub) {
+            const payDayLabel = payDaySalary > 0 ? ` • Pay Day +$${payDaySalary}` : '';
             editionSub.textContent = isWorld
-                ? `20 Countries • 12 Int'l Airports ($50×owned) • GO +$${cfg.goSalary} • +$${cfg.passiveIncomeAmount}/deed every ${cfg.passiveIncomeInterval} turns`
+                ? `20 Countries • ${airportCount} Int'l Airports ($${cfg.railroadAdditivePerOwned}×owned) • GO +$${cfg.goSalary}${payDayLabel} • +$${cfg.passiveIncomeAmount}/deed every ${cfg.passiveIncomeInterval} turns`
                 : 'OOP Multi-Agent Architecture • Parallel API Keys • Live Table Debate';
         }
 
@@ -283,32 +288,27 @@ export class UIManager {
                     ? 'bg-gradient-to-r from-sky-950/80 via-slate-900/90 to-slate-900/85 border-sky-400/75 shadow-glow-cyan'
                     : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700';
 
+            const roleTitle = `${p.role}${p.isAI ? ` • Lv.${p.difficultyLevel}` : ''} • Net: $${netWorth}`;
+
             return `
-                <div class="p-2.5 rounded-xl border transition ${cardHighlight}">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            ${renderPlayerAvatarHtml(p, 'w-9 h-9 text-base', isCurrent ? 'ring-amber-300' : '')}
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-xs font-extrabold ${p.textClass}">${p.name}</span>
-                                    ${p.inJail ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 font-bold">JAIL</span>' : ''}
-                                    ${p.getOutOfJailCards > 0 ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold">🎫×${p.getOutOfJailCards}</span>` : ''}
-                                    ${p.bankrupt ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 font-bold">OUT</span>' : ''}
-                                </div>
-                                <div class="text-[10px] text-slate-400 truncate">
-                                    ${this.boardRenderer.escapeHtml(p.role)}${p.isAI ? ` • Lv.${p.difficultyLevel}` : ''} • Net: $${netWorth}
-                                </div>
+                <div class="p-1.5 rounded-xl border transition min-w-0 ${cardHighlight}" title="${this.boardRenderer.escapeHtml(roleTitle)}">
+                    <div class="flex items-center gap-1.5">
+                        ${renderPlayerAvatarHtml(p, 'w-7 h-7 text-xs shrink-0', isCurrent ? 'ring-amber-300' : '')}
+                        <div class="min-w-0 flex-1 leading-tight">
+                            <div class="flex items-center gap-1 flex-wrap">
+                                <span class="text-[11px] font-extrabold ${p.textClass}">${p.name}</span>
+                                ${p.inJail ? '<span class="text-[9px] px-1 rounded bg-rose-500/20 text-rose-300 font-bold">JAIL</span>' : ''}
+                                ${p.getOutOfJailCards > 0 ? `<span class="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-bold">🎫×${p.getOutOfJailCards}</span>` : ''}
+                                ${p.bankrupt ? '<span class="text-[9px] px-1 rounded bg-slate-800 text-slate-400 font-bold">OUT</span>' : ''}
                             </div>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <div class="font-mono text-sm font-extrabold text-white">$${p.cash}</div>
-                            <div class="text-[10px] text-slate-400">
-                                ${owned.length} deeds${isWorld && passivePayout > 0 ? ` • <span class="text-emerald-300">+$${passivePayout}/2t</span>` : ''}
-                            </div>
+                            <div class="font-mono text-xs font-extrabold text-white">$${p.cash}</div>
                         </div>
                     </div>
+                    <div class="mt-1 text-[9px] text-slate-400 leading-tight truncate">
+                        ${owned.length} deeds${isWorld && passivePayout > 0 ? ` • <span class="text-emerald-300">+$${passivePayout}/2t</span>` : ''} • Net $${netWorth}
+                    </div>
                     ${owned.length > 0 ? `
-                        <div class="flex flex-wrap gap-1 mt-2 pt-1.5 border-t border-slate-800/80">
+                        <div class="flex flex-wrap gap-1 mt-1 pt-1 border-t border-slate-800/80">
                             ${owned.map(t => {
                 const st = COLOR_STYLES[t.color] || COLOR_STYLES.railroad;
                 const own = this.state.ownership[t.id];
@@ -350,10 +350,10 @@ export class UIManager {
                         <span class="font-extrabold text-xs tracking-tight">${tile.flag ? `${tile.flag} ` : ''}${tile.name}</span>
                         <span class="text-[10px] font-extrabold uppercase opacity-95">${style.label}</span>
                     </div>
-                    <div class="p-3 space-y-2.5 text-[11px]">
-                        <div class="flex items-start gap-3">
+                    <div class="p-3 space-y-2 text-[11px]">
+                        <div class="flex flex-col items-center gap-2">
                             ${artworkHtml}
-                            <div class="flex-1 min-w-0 space-y-1">
+                            <div class="w-full min-w-0 space-y-1">
                                 ${ringLabel ? `<div class="flex justify-between gap-1"><span class="text-slate-400">Zone:</span><span class="font-mono text-amber-300 font-semibold">${ringLabel} #${tile.id}</span></div>` : ''}
                                 <div class="flex justify-between gap-1"><span class="text-slate-400">Price / Mort:</span><span class="font-mono font-bold text-white">$${tile.price} / $${tile.mortgage}</span></div>
                                 <div class="flex justify-between gap-1"><span class="text-slate-400">Base / Set (2×):</span><span class="font-mono text-sky-300">$${tile.rents[0]} / $${tile.rents[0] * 2}</span></div>
@@ -361,12 +361,12 @@ export class UIManager {
                                 <div class="flex justify-between gap-1"><span class="text-slate-400">House Cost:</span><span class="font-mono text-slate-200">$${tile.houseCost}</span></div>
                             </div>
                         </div>
-                        <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 flex justify-between items-center text-[10px]">
+                        <div class="px-2 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 flex justify-between items-center text-[10px]">
                             <span class="text-slate-400">1H / 2H / 3H / 4H:</span>
                             <span class="font-mono font-semibold text-emerald-300">$${tile.rents[1]} / $${tile.rents[2]} / $${tile.rents[3]} / $${tile.rents[4]}</span>
                         </div>
-                        ${isWorld ? `<div class="flex justify-between text-[10px]"><span class="text-slate-400">Passive Dividend:</span><span class="font-mono text-emerald-300">+$${cfg.passiveIncomeAmount} / ${cfg.passiveIncomeInterval} turns (unmortgaged)</span></div>` : ''}
-                        <div class="pt-2 border-t border-slate-800 flex justify-between items-center">
+                        ${isWorld ? `<div class="flex justify-between text-[10px]"><span class="text-slate-400">Passive Dividend:</span><span class="font-mono text-emerald-300">+$${cfg.passiveIncomeAmount} / ${cfg.passiveIncomeInterval} turns</span></div>` : ''}
+                        <div class="pt-1.5 border-t border-slate-800 flex justify-between items-center">
                             <span class="text-slate-400 flex items-center gap-1">👤 Owner:</span>
                             <span class="font-bold ${owner ? owner.textClass : 'text-slate-300'}">
                                 ${owner ? `${owner.avatar} ${owner.name}${own.mortgaged ? ' [MORTGAGED]' : ` (${this.buildEngine.formatBuildingLabel(own.houses)})`}` : 'Unowned'}
@@ -385,9 +385,12 @@ export class UIManager {
             `;
         } else if (tile.type === 'railroad') {
             const isAirport = Boolean(tile.isAirport);
+            const airportCount = this.state.getRailroadTileIds().length;
+            const perAirport = cfg.railroadAdditivePerOwned || 50;
+            const maxAirportRent = airportCount * perAirport;
             const artworkHtml = renderDeedArtworkHtml(tile, 0, isAirport ? '#0284c7' : '#64748b');
             const rentLine = cfg.railroadRentMode === 'additive'
-                ? `<div class="flex justify-between gap-1"><span class="text-slate-400">Rent:</span><span class="font-mono text-amber-300 font-semibold">$${cfg.railroadAdditivePerOwned}×owned ($50→$600)</span></div>`
+                ? `<div class="flex justify-between gap-1"><span class="text-slate-400">Rent:</span><span class="font-mono text-amber-300 font-semibold">$${perAirport}×owned ($${perAirport}→$${maxAirportRent})</span></div>`
                 : `<div class="flex justify-between gap-1"><span class="text-slate-400">1–4 Owned:</span><span class="font-mono text-amber-300">$25/$50/$100/$200</span></div>`;
             container.innerHTML = `
                 <div class="rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950/75 shadow-inner">
@@ -396,15 +399,15 @@ export class UIManager {
                         <span class="text-[10px] font-bold uppercase">${isAirport ? "Int'l Airport" : 'Railroad'}</span>
                     </div>
                     <div class="p-3 space-y-2 text-[11px]">
-                        <div class="flex items-start gap-3">
+                        <div class="flex flex-col items-center gap-2">
                             ${artworkHtml}
-                            <div class="flex-1 min-w-0 space-y-1">
+                            <div class="w-full min-w-0 space-y-1">
                                 <div class="flex justify-between gap-1"><span class="text-slate-400">Price / Mort:</span><span class="font-mono font-bold text-white">$${tile.price} / $${tile.mortgage}</span></div>
                                 ${rentLine}
                                 ${isWorld ? `<div class="flex justify-between gap-1"><span class="text-slate-400">Passive:</span><span class="font-mono text-emerald-300">+$${cfg.passiveIncomeAmount} / ${cfg.passiveIncomeInterval}t</span></div>` : ''}
                             </div>
                         </div>
-                        <div class="pt-2 border-t border-slate-800 flex justify-between">
+                        <div class="pt-1.5 border-t border-slate-800 flex justify-between">
                             <span class="text-slate-400">👤 Owner:</span>
                             <span class="font-bold ${owner ? owner.textClass : 'text-slate-300'}">${owner ? `${owner.avatar} ${owner.name}${own.mortgaged ? ' [MORTGAGED]' : ''}` : 'Unowned'}</span>
                         </div>
@@ -421,16 +424,16 @@ export class UIManager {
                         <span class="text-[10px] font-bold uppercase">Utility</span>
                     </div>
                     <div class="p-3 space-y-2 text-[11px]">
-                        <div class="flex items-start gap-3">
+                        <div class="flex flex-col items-center gap-2">
                             ${artworkHtml}
-                            <div class="flex-1 min-w-0 space-y-1">
+                            <div class="w-full min-w-0 space-y-1">
                                 <div class="flex justify-between gap-1"><span class="text-slate-400">Price / Mort:</span><span class="font-mono font-bold text-white">$${tile.price} / $${tile.mortgage}</span></div>
                                 ${mults.map((m, idx) => `
                                     <div class="flex justify-between gap-1"><span class="text-slate-400">${idx + 1} Owned:</span><span class="font-mono ${idx === mults.length - 1 ? 'text-amber-300 font-bold' : 'text-teal-300'}">${m}× Dice</span></div>
                                 `).join('')}
                             </div>
                         </div>
-                        <div class="pt-2 border-t border-slate-800 flex justify-between">
+                        <div class="pt-1.5 border-t border-slate-800 flex justify-between">
                             <span class="text-slate-400">👤 Owner:</span>
                             <span class="font-bold ${owner ? owner.textClass : 'text-slate-300'}">${owner ? `${owner.avatar} ${owner.name}${own.mortgaged ? ' [MORTGAGED]' : ''}` : 'Unowned'}</span>
                         </div>
@@ -439,18 +442,21 @@ export class UIManager {
             `;
         } else {
             const goSal = this.state.getGoSalary();
+            const payDaySal = this.state.getPayDaySalary();
             const deckHintChance = isWorld ? 'data/world_chance.json (32 cards)' : 'data/chance.json';
             const deckHintChest = isWorld ? 'data/world_chest.json (32 cards)' : 'data/chest.json';
-            const artworkHtml = renderDeedArtworkHtml(tile, 0, '#f59e0b');
+            const artworkHtml = renderDeedArtworkHtml(tile, 0, tile.type === 'payday' ? '#10b981' : '#f59e0b');
+            const titleClass = tile.type === 'payday' ? 'text-emerald-300' : 'text-amber-200';
             container.innerHTML = `
-                <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-700/80 text-xs flex items-center gap-3">
+                <div class="p-3 rounded-xl bg-slate-950/75 border ${tile.type === 'payday' ? 'border-emerald-500/45' : 'border-slate-700/80'} text-xs flex flex-col items-center text-center gap-2">
                     ${artworkHtml}
-                    <div class="space-y-1 min-w-0">
-                        <div class="font-extrabold text-amber-200">${tile.name}</div>
+                    <div class="w-full space-y-1 min-w-0">
+                        <div class="font-extrabold ${titleClass}">${tile.name}</div>
                         <p class="text-slate-300 text-[11px] leading-snug">
                             ${tile.type === 'go' ? `Collect $${goSal} salary every time you pass or land on GO.` : ''}
+                            ${tile.type === 'payday' ? `Collect $${payDaySal} Pay Day bonus every time you pass or land on this Inner Ring corner (Tile ${tile.id}).` : ''}
                             ${tile.type === 'jail' ? 'Just Visiting unless sent here by Go To Jail, Interpol, 3 doubles, or a card.' : ''}
-                            ${tile.type === 'innergate' ? 'Southeast corner checkpoint of the 44-tile Inner Ring.' : ''}
+                            ${tile.type === 'innergate' ? 'Southeast corner checkpoint of the Inner Ring.' : ''}
                             ${tile.type === 'transithub' ? 'Safe international resting hub on the Inner Ring.' : ''}
                             ${tile.type === 'parking' ? (this.state.settings.freeParkingPotRule ? `Claim accumulated pot ($${this.state.freeParkingPot}).` : `${tile.name}: safe resting space.`) : ''}
                             ${tile.type === 'gotojail' ? `Go directly to Jail (Tile ${this.state.getJailTileId()}). Do not pass GO, do not collect $${goSal}.` : ''}

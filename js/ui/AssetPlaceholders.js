@@ -5,7 +5,7 @@
  * path to CUSTOM_ASSETS below (no 404 console errors while using placeholders!).
  *
  * Recommended folder layout:
- *   assets/bg/board-bg.jpg         (already wired in css/style.css)
+ *   assets/bg/board-bg.png         (already wired in css/style.css)
  *   assets/avatars/human.png       (custom player portraits)
  *   assets/deeds/zurich.png        (per-tile or per-country isometric art)
  *   assets/ui/logo-tophat.png      (brand logo)
@@ -84,12 +84,20 @@ export function renderDeedArtworkHtml(tile, houses = 0, accentHex = '#38bdf8') {
     const svgInner = buildDeedPlaceholderSvg(tile, houses, accentHex);
     const stageBadge = tile.type === 'property'
         ? (houses === 5 ? 'HOTEL' : houses > 0 ? `${houses}H` : 'LOT')
-        : tile.isAirport ? 'IATA' : tile.type.toUpperCase().slice(0, 6);
+        : tile.isAirport
+            ? 'IATA'
+            : tile.type === 'payday'
+                ? '+$200'
+                : tile.type.toUpperCase().slice(0, 6);
+
+    const badgeClasses = tile.type === 'payday'
+        ? 'border-emerald-400/50 text-emerald-300'
+        : 'border-amber-400/35 text-amber-300';
 
     return `
         <div class="w-24 h-24 rounded-xl overflow-hidden border border-slate-700/80 bg-gradient-to-br from-slate-900 via-[#0d182e] to-slate-950 shadow-inner shrink-0 relative flex items-center justify-center" title="Placeholder artwork (drop custom art in assets/deeds/)">
             ${svgInner}
-            <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-950/85 border border-amber-400/35 text-[8px] font-mono font-bold text-amber-300 tracking-wide">${stageBadge}</span>
+            <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-950/85 border ${badgeClasses} text-[8px] font-mono font-bold tracking-wide">${stageBadge}</span>
         </div>
     `;
 }
@@ -167,6 +175,24 @@ function buildDeedPlaceholderSvg(tile, houses, accentHex) {
     }
 
     // Special / Corner tiles
-    const icon = tile.type === 'go' ? '🏁' : tile.type === 'jail' ? '⛓️' : tile.type === 'parking' ? '🅿️' : tile.type === 'innergate' ? '🌐' : tile.type === 'chance' ? '❓' : tile.type === 'chest' ? '📦' : tile.type === 'tax' ? '💸' : '🚓';
+    const icon = tile.type === 'go'
+        ? '🏁'
+        : tile.type === 'jail'
+            ? '⛓️'
+            : tile.type === 'parking'
+                ? '🅿️'
+                : tile.type === 'payday'
+                    ? '💵'
+                    : tile.type === 'innergate'
+                        ? '🌐'
+                        : tile.type === 'transithub'
+                            ? '🧭'
+                            : tile.type === 'chance'
+                                ? '❓'
+                                : tile.type === 'chest'
+                                    ? '📦'
+                                    : tile.type === 'tax'
+                                        ? '💸'
+                                        : '🚓';
     return `<div class="text-3xl drop-shadow-lg">${icon}</div>`;
 }

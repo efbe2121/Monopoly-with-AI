@@ -3,10 +3,11 @@
         "id": "wchance_1",
         "title": "Direct Flight to GO",
         "category": "Profit",
-        "text": "Direct Flight to GO. Advance directly to GO and collect $300.",
+        "text": "Direct Flight to GO. Advance directly to GO and collect $400.",
         "action": "goto",
         "target": 0,
-        "collectGo": true
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_2",
@@ -74,64 +75,71 @@
         "id": "wchance_10",
         "title": "Fast-Track Visa",
         "category": "Movement",
-        "text": "Fast-Track Visa. Advance to Inner Gate (Tile 38). If you pass GO, collect $300.",
+        "text": "Fast-Track Visa. Advance to Pay Day (Tile 32) and collect $200. If you pass GO, collect $400.",
         "action": "goto",
-        "target": 38,
-        "collectGo": true
+        "target": 32,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_11",
         "title": "Private Jet to Zurich",
         "category": "Movement",
-        "text": "Private Jet to Zurich. Advance directly to Zurich (Switzerland).",
+        "text": "Private Jet to Zurich. Advance directly to Zurich (Switzerland). If you pass Pay Day, collect $200.",
         "action": "goto",
-        "target": 95,
-        "collectGo": true
+        "target": 85,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_12",
         "title": "Wall Street Bell Ringing",
         "category": "Movement",
-        "text": "Wall Street Bell Ringing. Advance to New York (USA). If you pass GO, collect $300.",
+        "text": "Wall Street Bell Ringing. Advance to New York (USA). If you pass GO, collect $400; if you pass Pay Day, collect $200.",
         "action": "goto",
-        "target": 89,
-        "collectGo": true
+        "target": 79,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_13",
         "title": "Tech Summit in Tokyo",
         "category": "Movement",
-        "text": "Tech Summit in Tokyo. Advance to Tokyo (Japan). If you pass GO, collect $300.",
+        "text": "Tech Summit in Tokyo. Advance to Tokyo (Japan). If you pass GO, collect $400; if you pass Pay Day, collect $200.",
         "action": "goto",
-        "target": 78,
-        "collectGo": true
+        "target": 69,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_14",
         "title": "Fashion Week in Paris",
         "category": "Movement",
-        "text": "Fashion Week in Paris. Advance to Paris (France). If you pass GO, collect $300.",
+        "text": "Fashion Week in Paris. Advance to Paris (France). If you pass GO, collect $400; if you pass Pay Day, collect $200.",
         "action": "goto",
-        "target": 73,
-        "collectGo": true
+        "target": 64,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_15",
         "title": "K-Pop World Tour",
         "category": "Movement",
-        "text": "K-Pop World Tour. Advance to Seoul (South Korea). If you pass GO, collect $300.",
+        "text": "K-Pop World Tour. Advance to Seoul (South Korea). If you pass GO, collect $400; if you pass Pay Day, collect $200.",
         "action": "goto",
-        "target": 52,
-        "collectGo": true
+        "target": 44,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_16",
         "title": "ASEAN Trade Fair",
         "category": "Movement",
-        "text": "ASEAN Trade Fair. Advance to Jakarta (Indonesia). If you pass GO, collect $300.",
+        "text": "ASEAN Trade Fair. Advance to Jakarta (Indonesia). If you pass GO, collect $400; if you pass Pay Day, collect $200.",
         "action": "goto",
-        "target": 8,
-        "collectGo": true
+        "target": 7,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_17",
@@ -153,19 +161,21 @@
         "id": "wchance_19",
         "title": "Transatlantic Express",
         "category": "Movement",
-        "text": "Transatlantic Express. Fly to JFK International (JFK). If you pass GO, collect $300.",
+        "text": "Transatlantic Express. Fly to JFK International (JFK). If you pass GO, collect $400; if you pass Pay Day, collect $200.",
         "action": "goto",
-        "target": 90,
-        "collectGo": true
+        "target": 80,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_20",
         "title": "Middle East Layover",
         "category": "Movement",
-        "text": "Middle East Layover. Fly to Dubai Int'l (DXB). If you pass GO, collect $300.",
+        "text": "Middle East Layover. Fly to Dubai Int'l (DXB). If you pass GO, collect $400; if you pass Pay Day, collect $200.",
         "action": "goto",
-        "target": 16,
-        "collectGo": true
+        "target": 15,
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchance_21",
@@ -253,14 +263,14 @@
         "id": "wchance_31",
         "title": "Interpol Red Notice",
         "category": "Tax",
-        "text": "Interpol Red Notice. Go directly to Jail. Do not pass GO, do not collect $300.",
+        "text": "Interpol Red Notice. Go directly to Jail. Do not pass GO, do not collect $400.",
         "action": "jail"
     },
     {
         "id": "wchance_32",
         "title": "Border Security Hold",
         "category": "Tax",
-        "text": "Border Security Hold. Go directly to Jail. Do not pass GO, do not collect $300.",
+        "text": "Border Security Hold. Go directly to Jail. Do not pass GO, do not collect $400.",
         "action": "jail"
     }
 ]

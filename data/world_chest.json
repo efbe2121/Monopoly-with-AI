@@ -3,10 +3,11 @@
         "id": "wchest_1",
         "title": "Advance to GO",
         "category": "Profit",
-        "text": "Advance directly to GO and collect $300.",
+        "text": "Advance directly to GO and collect $400.",
         "action": "goto",
         "target": 0,
-        "collectGo": true
+        "collectGo": true,
+        "collectPayDay": true
     },
     {
         "id": "wchest_2",
@@ -252,7 +253,7 @@
         "id": "wchest_32",
         "title": "Interpol Detention",
         "category": "Tax",
-        "text": "Interpol Detention. Go directly to Jail. Do not pass GO, do not collect $300.",
+        "text": "Interpol Detention. Go directly to Jail. Do not pass GO, do not collect $400.",
         "action": "jail"
     }
 ]

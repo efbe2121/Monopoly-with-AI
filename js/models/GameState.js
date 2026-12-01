@@ -3,7 +3,7 @@ import { Tile } from './Tile.js';
 import { HumanPlayer, AIAgent, DEFAULT_AI_CONFIGS } from './Player.js';
 
 /**
- * Central OOP state container for both Classic (40-tile) and World Edition (96-tile) Monopoly matches.
+ * Central OOP state container for both Classic (40-tile) and World Edition (86-tile) Monopoly matches.
  */
 export class GameState {
     constructor(settings = {}) {
@@ -94,6 +94,14 @@ export class GameState {
         return this.boardConfig?.goSalary || 200;
     }
 
+    getPayDayTileId() {
+        return Number.isFinite(this.boardConfig?.payDayTileId) ? this.boardConfig.payDayTileId : null;
+    }
+
+    getPayDaySalary() {
+        return Number(this.boardConfig?.payDaySalary) || 0;
+    }
+
     getJailTileId() {
         return Number.isFinite(this.boardConfig?.jailTileId) ? this.boardConfig.jailTileId : 10;
     }
@@ -151,8 +159,9 @@ export class GameState {
         const aiSummary = this.getActiveAis()
             .map(a => `${a.name}: ${a.role} (Lv.${a.difficultyLevel})`)
             .join(' | ');
+        const payDayNote = this.getPayDaySalary() > 0 ? ` • Pay Day +$${this.getPayDaySalary()}` : '';
         const worldNote = this.isWorldMode()
-            ? ` • GO +$${this.boardConfig.goSalary} • Passive +$${this.boardConfig.passiveIncomeAmount}/unmortgaged deed every ${this.boardConfig.passiveIncomeInterval} turns`
+            ? ` • GO +$${this.boardConfig.goSalary}${payDayNote} • Passive +$${this.boardConfig.passiveIncomeAmount}/unmortgaged deed every ${this.boardConfig.passiveIncomeInterval} turns`
             : '';
         this.feed.push({
             sender: 'System',
@@ -196,7 +205,7 @@ export class GameState {
 
     /**
      * Computes live economic scale and housing/hotel scarcity dynamically for either
-     * Classic (40 tiles / 22 buildable lots) or World Edition (96 tiles / 55 buildable lots).
+     * Classic (40 tiles / 22 buildable lots) or World Edition (86 tiles / 47 buildable lots).
      */
     getEconomyProfile() {
         const startingMoney = this.settings.startingMoney || this.boardConfig.defaultStartingMoney;
@@ -254,17 +263,25 @@ export class GameState {
 
         const sortedByNetWorth = [...active].sort((a, b) => b.getNetWorth(this) - a.getNetWorth(this));
         const leader = sortedByNetWorth[0] || null;
+        const airportCount = this.getRailroadTileIds().length;
+        const perAirport = this.boardConfig.railroadAdditivePerOwned || 50;
+        const payDayTileId = this.getPayDayTileId();
+        const payDaySalary = this.getPayDaySalary();
 
         return {
             boardMode: this.boardMode,
             boardName: this.boardConfig.name,
             tileCount: this.tiles.length,
             goSalary: this.boardConfig.goSalary,
+            payDaySalary,
+            payDayRule: payDayTileId !== null && payDaySalary > 0
+                ? `Pay Day (Tile ${payDayTileId}): +$${payDaySalary} whenever passing or landing`
+                : 'None',
             passiveIncomeRule: this.boardConfig.passiveIncomeAmount > 0
                 ? `+$${this.boardConfig.passiveIncomeAmount} per unmortgaged property every ${this.boardConfig.passiveIncomeInterval} turns (houses do not increase it, no cap)`
                 : 'None',
             railroadRule: this.boardConfig.railroadRentMode === 'additive'
-                ? `12 International Airports: additive $${this.boardConfig.railroadAdditivePerOwned} x owned ($50 to $600)`
+                ? `${airportCount} International Airports: additive $${perAirport} x owned ($${perAirport} to $${airportCount * perAirport})`
                 : '4 Railroads: $25 / $50 / $100 / $200',
             utilityRule: `${this.getUtilityTileIds().length} Utilities: ${this.boardConfig.utilityMultipliers.map(m => `${m}x`).join(' / ')} dice roll`,
             startingMoney,

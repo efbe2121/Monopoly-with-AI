@@ -1,8 +1,8 @@
 /**
  * Runs the Monopoly turn lifecycle for both the 40-tile Classic Board
- * and the 96-tile World Edition double-ring board:
+ * and the 86-tile World Edition double-ring board:
  * Turn-order roll-off & celebration, first-turn confirmation, World passive dividends,
- * Doubles & 3-doubles speeding, Jail rules, step movement + GO salary,
+ * Doubles & 3-doubles speeding, Jail rules, step movement + GO ($200/$400) & Pay Day ($200),
  * Chance/Chest JSON draws, Property buy vs Live Auction, Debt resolution,
  * and Bankruptcy transfer.
  */
@@ -72,7 +72,7 @@ export class TurnEngine {
 
     sendToJail(player, reason = 'Sent directly to Jail!') {
         this.sound.playAlert();
-        player.pos = this.state.getJailTileId(); // 10 on Classic, 13 on World Edition
+        player.pos = this.state.getJailTileId(); // 10 on Classic, 12 on World Edition
         player.inJail = true;
         player.jailTurns = 0;
         this.state.doublesCount = 0;
@@ -107,6 +107,18 @@ export class TurnEngine {
             '💰',
             `Passive Dividend: +$${payout} (${unmortgagedCount} unmortgaged ${unmortgagedCount === 1 ? 'deed' : 'deeds'} × $${amount}).`
         );
+    }
+
+    /**
+     * Checks whether advancing forward from startPos to targetId crosses or lands on checkpointId.
+     */
+    didForwardJumpHit(startPos, targetId, checkpointId) {
+        if (checkpointId === null || checkpointId === undefined) return false;
+        const len = this.state.tiles.length;
+        const dist = (targetId - startPos + len) % len;
+        if (dist === 0) return false;
+        const distToCheckpoint = (checkpointId - startPos + len) % len;
+        return distToCheckpoint > 0 && distToCheckpoint <= dist;
     }
 
     /**
@@ -363,6 +375,8 @@ export class TurnEngine {
     async movePlayerSteps(player, steps) {
         const len = this.state.tiles.length;
         const goSalary = this.state.getGoSalary();
+        const payDayTileId = this.state.getPayDayTileId();
+        const payDaySalary = this.state.getPayDaySalary();
         const hopMs = this.state.isWorldMode() ? 65 : 85;
         const direction = steps >= 0 ? 1 : -1;
         const count = Math.abs(steps);
@@ -373,6 +387,10 @@ export class TurnEngine {
                 player.cash += goSalary;
                 this.sound.playCoin();
                 this.ui.addFeedMessage(player.name, player.textClass, '💵', `${player.name} passed GO and collected $${goSalary}!`);
+            } else if (direction > 0 && payDayTileId !== null && payDaySalary > 0 && player.pos === payDayTileId) {
+                player.cash += payDaySalary;
+                this.sound.playCoin();
+                this.ui.addFeedMessage(player.name, player.textClass, '💵', `${player.name} passed Pay Day and collected $${payDaySalary}!`);
             }
             this.sound.playTone(400 + i * 18, 0.04, 'sine', 0.03);
             this.ui.renderBoard();
@@ -386,7 +404,10 @@ export class TurnEngine {
         this.ui.selectTile(tile.id);
 
         if (tile.type === 'go') {
-            this.ui.addFeedMessage(player.name, player.textClass, '🏁', 'Landed on GO!');
+            this.ui.addFeedMessage(player.name, player.textClass, '🏁', `Landed on GO (+$${this.state.getGoSalary()})!`);
+        } else if (tile.type === 'payday') {
+            const payDaySalary = this.state.getPayDaySalary();
+            this.ui.addFeedMessage(player.name, player.textClass, '💵', `Landed on Pay Day (+$${payDaySalary})!`);
         } else if (tile.type === 'jail') {
             this.ui.addFeedMessage(player.name, player.textClass, '⛓️', 'Just Visiting Jail.');
         } else if (tile.type === 'innergate') {
@@ -449,6 +470,8 @@ export class TurnEngine {
         if (!card) return;
 
         const goSalary = this.state.getGoSalary();
+        const payDayTileId = this.state.getPayDayTileId();
+        const payDaySalary = this.state.getPayDaySalary();
         const deckLabel = deckMode === 'world'
             ? (deckType === 'chest' ? 'World Chest' : 'World Chance')
             : (deckType === 'chest' ? 'Community Chest' : 'Chance');
@@ -558,16 +581,30 @@ export class TurnEngine {
             }
 
             case 'goto': {
+                const startPos = player.pos;
                 const targetId = Math.max(0, Math.min(this.state.tiles.length - 1, Number(card.target) || 0));
-                const dist = (targetId - player.pos + this.state.tiles.length) % this.state.tiles.length;
-                if (card.collectGo && targetId < player.pos && targetId !== 0) {
+                const dist = (targetId - startPos + this.state.tiles.length) % this.state.tiles.length;
+                const shouldCollectPayDay = (card.collectPayDay ?? card.collectGo) && payDayTileId !== null && payDaySalary > 0;
+
+                if (card.collectGo && this.didForwardJumpHit(startPos, targetId, 0)) {
                     player.cash += goSalary;
                     this.sound.playCoin();
-                    this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${goSalary} passing GO!`);
-                } else if (card.collectGo && targetId === 0) {
-                    player.cash += goSalary;
+                    this.ui.addFeedMessage(
+                        player.name,
+                        player.textClass,
+                        '💵',
+                        targetId === 0 ? `Advanced to GO and collected $${goSalary}!` : `Collected $${goSalary} passing GO!`
+                    );
+                }
+                if (shouldCollectPayDay && this.didForwardJumpHit(startPos, targetId, payDayTileId)) {
+                    player.cash += payDaySalary;
                     this.sound.playCoin();
-                    this.ui.addFeedMessage(player.name, player.textClass, '💵', `Advanced to GO and collected $${goSalary}!`);
+                    this.ui.addFeedMessage(
+                        player.name,
+                        player.textClass,
+                        '💵',
+                        targetId === payDayTileId ? `Advanced to Pay Day and collected $${payDaySalary}!` : `Collected $${payDaySalary} passing Pay Day!`
+                    );
                 }
                 if (dist > 0) {
                     player.pos = targetId;
@@ -578,13 +615,19 @@ export class TurnEngine {
             }
 
             case 'nearest_railroad': {
+                const startPos = player.pos;
                 const rrs = this.state.getRailroadTileIds();
                 if (rrs.length === 0) break;
-                const nextRr = rrs.find(id => id > player.pos) ?? rrs[0];
-                if (nextRr < player.pos) {
+                const nextRr = rrs.find(id => id > startPos) ?? rrs[0];
+                if (this.didForwardJumpHit(startPos, nextRr, 0)) {
                     player.cash += goSalary;
                     this.sound.playCoin();
                     this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${goSalary} passing GO!`);
+                }
+                if (payDayTileId !== null && payDaySalary > 0 && this.didForwardJumpHit(startPos, nextRr, payDayTileId)) {
+                    player.cash += payDaySalary;
+                    this.sound.playCoin();
+                    this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${payDaySalary} passing Pay Day!`);
                 }
                 player.pos = nextRr;
                 this.ui.renderBoard();
@@ -593,13 +636,19 @@ export class TurnEngine {
             }
 
             case 'nearest_utility': {
+                const startPos = player.pos;
                 const utils = this.state.getUtilityTileIds();
                 if (utils.length === 0) break;
-                const nextUtil = utils.find(id => id > player.pos) ?? utils[0];
-                if (nextUtil < player.pos) {
+                const nextUtil = utils.find(id => id > startPos) ?? utils[0];
+                if (this.didForwardJumpHit(startPos, nextUtil, 0)) {
                     player.cash += goSalary;
                     this.sound.playCoin();
                     this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${goSalary} passing GO!`);
+                }
+                if (payDayTileId !== null && payDaySalary > 0 && this.didForwardJumpHit(startPos, nextUtil, payDayTileId)) {
+                    player.cash += payDaySalary;
+                    this.sound.playCoin();
+                    this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${payDaySalary} passing Pay Day!`);
                 }
                 player.pos = nextUtil;
                 this.ui.renderBoard();
@@ -843,7 +892,7 @@ export class TurnEngine {
         if (housesDisabled && (tile.type === 'railroad' || tile.type === 'utility')) {
             valuation *= 1.35;
         }
-        // In World Edition, 12 International Airports pay additive $50 x owned (up to $600) across 12 tiles!
+        // In World Edition, 11 International Airports pay additive $50 x owned (up to $550)!
         if (tile.type === 'railroad' && cfg.railroadRentMode === 'additive') {
             const ownedAirports = this.state.getOwnedTypeCount(aiPlayer.id, 'railroad');
             if (ownedAirports >= 2) {

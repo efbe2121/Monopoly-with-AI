@@ -11,9 +11,9 @@ body {
 }
 
 /* =========================================================================
-   Luxury Cyber-Navy Background Layer (uses assets/bg/board-bg.jpg)
-   Change filename below if your image is .png or .webp
-   ========================================================================= */
+Luxury Cyber-Navy Background Layer (uses assets/bg/board-bg.png)
+Change filename below if your image is .jpg or .webp
+========================================================================= */
 body::before {
     content: "";
     position: fixed;
@@ -40,9 +40,9 @@ body::after {
         radial-gradient(circle at 50% 50%, rgba(5, 10, 22, 0.12) 0%, rgba(4, 8, 18, 0.42) 100%);
 }
 
-/* Frosted Navy-Glass Panels (more translucent so background glows through) */
+/* Frosted Navy-Glass Panels */
 .glass-panel {
-    background: linear-gradient(165deg, rgba(13, 23, 42, 0.62) 0%, rgba(8, 14, 28, 0.72) 100%);
+    background: linear-gradient(165deg, rgba(13, 23, 42, 0.64) 0%, rgba(8, 14, 28, 0.76) 100%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(148, 163, 184, 0.24);
@@ -52,18 +52,18 @@ body::after {
 }
 
 .glass-panel-gold {
-    background: linear-gradient(165deg, rgba(15, 25, 46, 0.66) 0%, rgba(8, 14, 28, 0.76) 100%);
+    background: linear-gradient(165deg, rgba(15, 25, 46, 0.72) 0%, rgba(8, 14, 28, 0.86) 100%);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(245, 158, 11, 0.38);
     box-shadow:
-        0 20px 48px rgba(2, 6, 23, 0.62),
+        0 20px 48px rgba(2, 6, 23, 0.65),
         0 0 28px rgba(245, 158, 11, 0.10),
         inset 0 1px 0 rgba(253, 224, 71, 0.16);
 }
 
 .glass-topbar {
-    background: linear-gradient(180deg, rgba(12, 21, 39, 0.72) 0%, rgba(8, 15, 30, 0.65) 100%);
+    background: linear-gradient(180deg, rgba(12, 21, 39, 0.76) 0%, rgba(8, 15, 30, 0.68) 100%);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid rgba(245, 158, 11, 0.28);
@@ -87,17 +87,67 @@ body::after {
         inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
+/* =========================================================================
+   Responsive Full-Screen Board Stage
+   The header remains at the top. The board uses only the remaining space
+   and scales proportionally to fit both viewport width and height.
+   ========================================================================= */
+#screen-board:not(.hidden) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#screen-board>main {
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.board-stage {
+    position: absolute;
+    inset: 6px;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Shared sizing for Classic and World Edition.
+   The board keeps its 3:2 layout ratio and always fits inside board-stage. */
+.monopoly-board,
+.monopoly-board-world {
+    --board-ratio: 1.5;
+
+    width: min(100cqw, calc(100cqh * var(--board-ratio)));
+    height: min(100cqh, calc(100cqw / var(--board-ratio)));
+
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: auto;
+    flex-shrink: 0;
+    margin: 0;
+    container-type: size;
+
+    background-color: rgba(5, 10, 22, 0.34);
+    box-shadow: 0 24px 60px rgba(2, 6, 23, 0.65);
+}
+
 /* Authentic 40-Tile Classic Monopoly 11x11 Perimeter Grid */
 .monopoly-board {
     display: grid;
-    grid-template-columns: 1.55fr repeat(9, minmax(0, 1fr)) 1.55fr;
-    grid-template-rows: 1.55fr repeat(9, minmax(0, 1fr)) 1.55fr;
+    grid-template-columns: minmax(0, 1.45fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.45fr);
+    grid-template-rows: minmax(0, 1.45fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.45fr);
     gap: 3px;
-    aspect-ratio: 1 / 1;
-    width: 100%;
-    min-width: 660px;
-    max-width: 850px;
-    margin: 0 auto;
 }
 
 /* Center 9x9 Hub (Classic) */
@@ -106,26 +156,293 @@ body::after {
     grid-column: 2 / 11;
 }
 
-/* 96-Tile World Edition 14x14 Double-Ring Grid (52 Outer + 44 Inner) */
+/* 86-Tile World Edition 13x13 Double-Ring Grid with Continuous 7px Dark Ring Gutter
+15 CSS tracks (rows & cols):
+Track 1      = Outer edge (logical 1)
+Track 2      = 7px ring channel
+Track 3      = Inner edge (logical 2)
+Tracks 4..12 = 9 middle tracks (logical 3..11; Track 8 = Row 7 Crossover Corridor)
+Track 13     = Inner edge (logical 12)
+Track 14     = 7px ring channel
+Track 15     = Outer edge (logical 13)
+*/
 .monopoly-board-world {
     display: grid;
-    grid-template-columns: 1.25fr repeat(12, minmax(0, 1fr)) 1.25fr;
-    grid-template-rows: 1.25fr repeat(12, minmax(0, 1fr)) 1.25fr;
+    grid-template-columns: minmax(0, 1.18fr) 7px minmax(0, 1.05fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.05fr) 7px minmax(0, 1.18fr);
+    grid-template-rows: minmax(0, 1.18fr) 7px minmax(0, 1.05fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.05fr) 7px minmax(0, 1.18fr);
     gap: 2px;
-    aspect-ratio: 1 / 1;
+}
+
+/* Center 9x9 Hub (World Edition — tracks 4..12) */
+.board-center-world {
+    grid-row: 4 / 13;
+    grid-column: 4 / 13;
+}
+
+/* =========================================================================
+Transparent Row 7 Crossover Separation Corridor & Animated Red Arrows
+========================================================================= */
+.ring-crossover-corridor {
+    grid-row: 8 / 9;
+    grid-column: 1 / 4;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 12;
+}
+
+@keyframes crossoverFlow {
+    from {
+        stroke-dashoffset: 32;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+    }
+
+
+}
+
+.crossover-arrow-flow {
+    stroke-dasharray: 10 6;
+    animation: crossoverFlow 1.15s linear infinite;
+}
+
+@keyframes arrowHeadPulse {
+
+    0%,
+    100% {
+        opacity: 0.78;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+
+}
+
+.crossover-arrow-head {
+    animation: arrowHeadPulse 1.15s ease-in-out infinite;
+}
+
+/* =========================================================================
+Center Hub (wide + short):
+[            player strip (4 cards in a row)            ]
+[ deed inspector ][        turn banner + chat           ]
+========================================================================= */
+#board-center-hub {
     width: 100%;
-    min-width: 780px;
-    max-width: 960px;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: clamp(176px, 30%, 250px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+        "players players"
+        "inspector chat";
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: rgba(8, 16, 32, 0.74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(100, 116, 139, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+#hub-players {
+    grid-area: players;
+    min-width: 0;
+    max-height: 8.5rem;
+    overflow-y: auto;
+}
+
+#tile-inspector {
+    grid-area: inspector;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+#hub-chat {
+    grid-area: chat;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    min-width: 0;
+}
+
+/* Player cards side by side */
+#players-roster {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 0.4rem;
+}
+
+#players-roster>* {
+    margin-top: 0 !important;
+}
+
+/* Deed inspector artwork stacked centered on top above full-width stats */
+#tile-inspector-content .w-24.h-24 {
+    display: flex;
+    width: clamp(3.5rem, 9cqh, 5rem);
+    height: clamp(3.5rem, 9cqh, 5rem);
     margin: 0 auto;
 }
 
-/* Center 10x10 Hub (World Edition) */
-.board-center-world {
-    grid-row: 3 / 13;
-    grid-column: 3 / 13;
+#tile-inspector-content .p-3 {
+    padding: 0.55rem;
 }
 
-/* Luxury Navy Outer Tile & Gold-Kissed Inner Ring Tile */
+#tile-inspector-content .tile-color-bar {
+    padding: 0.3rem 0.5rem;
+}
+
+#tile-inspector-content .justify-between {
+    flex-wrap: wrap;
+    column-gap: 0.4rem;
+}
+
+/* Smaller boards (heavy browser zoom-in / small window): drop the deed inspector */
+@container (max-width: 700px) {
+    #board-center-hub {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "players"
+            "chat";
+    }
+
+    #tile-inspector {
+        display: none;
+    }
+
+
+}
+
+/* =========================================================================
+Tile Typography & Tokens — scaled from the board height (1cqmin = 1% height)
+========================================================================= */
+.t-name {
+    font-size: clamp(7px, 1.30cqmin, 15px);
+}
+
+.t-price {
+    font-size: clamp(6.5px, 1.15cqmin, 13px);
+}
+
+.t-icon {
+    font-size: clamp(8px, 1.70cqmin, 18px);
+}
+
+.t-flag {
+    font-size: clamp(8px, 1.40cqmin, 15px);
+}
+
+.t-houses {
+    font-size: clamp(6px, 1.10cqmin, 12px);
+}
+
+.t-corner-title {
+    font-size: clamp(7px, 1.45cqmin, 16px);
+}
+
+.t-corner-icon {
+    font-size: clamp(11px, 2.60cqmin, 28px);
+}
+
+.t-corner-sub {
+    font-size: clamp(6px, 1.05cqmin, 12px);
+}
+
+.t-bar-h {
+    height: clamp(6px, 1.05cqmin, 12px);
+}
+
+.t-bar-w {
+    width: clamp(6px, 1.05cqmin, 12px);
+}
+
+.t-owner-dot {
+    width: clamp(6px, 1.05cqmin, 11px);
+    height: clamp(6px, 1.05cqmin, 11px);
+}
+
+.monopoly-board .t-name {
+    font-size: clamp(7px, 1.50cqmin, 16px);
+}
+
+.monopoly-board .t-price {
+    font-size: clamp(6.5px, 1.30cqmin, 14px);
+}
+
+.monopoly-board .t-icon {
+    font-size: clamp(9px, 2.00cqmin, 20px);
+}
+
+.monopoly-board .t-houses {
+    font-size: clamp(6px, 1.25cqmin, 13px);
+}
+
+.monopoly-board .t-corner-title {
+    font-size: clamp(7px, 1.70cqmin, 18px);
+}
+
+.monopoly-board .t-corner-icon {
+    font-size: clamp(12px, 3.10cqmin, 32px);
+}
+
+.monopoly-board .t-corner-sub {
+    font-size: clamp(6px, 1.20cqmin, 13px);
+}
+
+.monopoly-board .t-bar-h {
+    height: clamp(7px, 1.30cqmin, 14px);
+}
+
+.monopoly-board .t-bar-w {
+    width: clamp(7px, 1.30cqmin, 14px);
+}
+
+/* Player pieces: overlay on the tile so bigger pieces never change tile layout */
+.t-token-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: 2px;
+    pointer-events: none;
+}
+
+.t-token {
+    width: clamp(16px, 3.0cqmin, 34px);
+    height: clamp(16px, 3.0cqmin, 34px);
+    font-size: clamp(10px, 1.8cqmin, 21px);
+    line-height: 1;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
+.monopoly-board .t-token {
+    width: clamp(18px, 3.4cqmin, 38px);
+    height: clamp(18px, 3.4cqmin, 38px);
+    font-size: clamp(11px, 2.0cqmin, 23px);
+}
+
+/* Luxury Navy Outer Tile, Gold-Kissed Inner Ring Tile & Emerald-Gold Pay Day Tile */
 .tile-outer-surface {
     background: linear-gradient(160deg, rgba(16, 28, 50, 0.94) 0%, rgba(10, 18, 34, 0.96) 100%);
 }
@@ -136,11 +453,20 @@ body::after {
 
 .tile-inner-ring {
     background: linear-gradient(160deg, rgba(22, 33, 58, 0.96) 0%, rgba(13, 21, 40, 0.98) 100%) !important;
-    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.24);
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.26);
+}
+
+.tile-payday-surface {
+    background: linear-gradient(155deg, rgba(6, 78, 59, 0.94) 0%, rgba(10, 34, 48, 0.98) 100%) !important;
+    box-shadow:
+        inset 0 0 0 1px rgba(52, 211, 153, 0.52),
+        0 0 14px rgba(16, 185, 129, 0.24);
 }
 
 /* Tile hover & active effects */
 .board-tile {
+    min-width: 0;
+    min-height: 0;
     transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
@@ -174,6 +500,11 @@ body::after {
     writing-mode: vertical-rl;
 }
 
+/* Slide-Over AI Console Drawer */
+.console-drawer {
+    box-shadow: -16px 0 48px rgba(2, 6, 23, 0.78);
+}
+
 /* Token hop animation */
 @keyframes tokenBounce {
 
@@ -185,6 +516,8 @@ body::after {
     50% {
         transform: translateY(-4px) scale(1.14);
     }
+
+
 }
 
 .token-active {
@@ -212,6 +545,8 @@ body::after {
     100% {
         transform: rotate(0deg) scale(1);
     }
+
+
 }
 
 .dice-rolling {
@@ -239,6 +574,8 @@ body::after {
         opacity: 0;
         transform: translateY(-4px) scale(0.95);
     }
+
+
 }
 
 .speech-bubble-float {
@@ -266,8 +603,8 @@ body::after {
 }
 
 /* =========================================================================
-   Double-Door Opening & Closing Transition Overlay (Cyber-Navy & Gold)
-   ========================================================================= */
+Double-Door Opening & Closing Transition Overlay (Cyber-Navy & Gold)
+========================================================================= */
 .door-overlay {
     position: fixed;
     inset: 0;
@@ -333,8 +670,8 @@ body::after {
 }
 
 /* =========================================================================
-   Roll-Off Winner Celebration & Confetti
-   ========================================================================= */
+Roll-Off Winner Celebration & Confetti
+========================================================================= */
 @keyframes celebratePulse {
 
     0%,
@@ -347,6 +684,8 @@ body::after {
         transform: scale(1.07);
         box-shadow: 0 0 46px rgba(56, 189, 248, 0.65);
     }
+
+
 }
 
 .celebrate-winner-card {
@@ -363,6 +702,8 @@ body::after {
         transform: translate3d(var(--drift, 30px), 92vh, 0) rotate(var(--rot, 520deg));
         opacity: 0;
     }
+
+
 }
 
 .confetti-bit {
