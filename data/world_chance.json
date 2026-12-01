@@ -74,9 +74,9 @@
         "id": "wchance_10",
         "title": "Fast-Track Visa",
         "category": "Movement",
-        "text": "Fast-Track Visa. Advance to Inner Gate (Tile 52). If you pass GO, collect $300.",
+        "text": "Fast-Track Visa. Advance to Inner Gate (Tile 38). If you pass GO, collect $300.",
         "action": "goto",
-        "target": 52,
+        "target": 38,
         "collectGo": true
     },
     {
@@ -94,7 +94,7 @@
         "category": "Movement",
         "text": "Wall Street Bell Ringing. Advance to New York (USA). If you pass GO, collect $300.",
         "action": "goto",
-        "target": 88,
+        "target": 89,
         "collectGo": true
     },
     {
@@ -103,7 +103,7 @@
         "category": "Movement",
         "text": "Tech Summit in Tokyo. Advance to Tokyo (Japan). If you pass GO, collect $300.",
         "action": "goto",
-        "target": 77,
+        "target": 78,
         "collectGo": true
     },
     {
@@ -112,7 +112,7 @@
         "category": "Movement",
         "text": "Fashion Week in Paris. Advance to Paris (France). If you pass GO, collect $300.",
         "action": "goto",
-        "target": 72,
+        "target": 73,
         "collectGo": true
     },
     {
@@ -121,7 +121,7 @@
         "category": "Movement",
         "text": "K-Pop World Tour. Advance to Seoul (South Korea). If you pass GO, collect $300.",
         "action": "goto",
-        "target": 51,
+        "target": 52,
         "collectGo": true
     },
     {

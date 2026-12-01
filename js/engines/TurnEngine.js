@@ -384,7 +384,7 @@ export class TurnEngine {
         } else if (tile.type === 'jail') {
             this.ui.addFeedMessage(player.name, player.textClass, '⛓️', 'Just Visiting Jail.');
         } else if (tile.type === 'innergate') {
-            this.ui.addFeedMessage(player.name, player.textClass, '🌐', `Passed through ${tile.name} into the Inner Ring!`);
+            this.ui.addFeedMessage(player.name, player.textClass, '🌐', `Passed through ${tile.name} on the Inner Ring!`);
         } else if (tile.type === 'transithub') {
             this.ui.addFeedMessage(player.name, player.textClass, '🧭', `Resting safely at ${tile.name}.`);
         } else if (tile.type === 'gotojail') {

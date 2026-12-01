@@ -450,7 +450,7 @@ export class UIManager {
                         <p class="text-slate-300 text-[11px] leading-snug">
                             ${tile.type === 'go' ? `Collect $${goSal} salary every time you pass or land on GO.` : ''}
                             ${tile.type === 'jail' ? 'Just Visiting unless sent here by Go To Jail, Interpol, 3 doubles, or a card.' : ''}
-                            ${tile.type === 'innergate' ? 'Gateway from the 52-tile Outer Ring into the high-stakes 44-tile Inner Ring.' : ''}
+                            ${tile.type === 'innergate' ? 'Southeast corner checkpoint of the 44-tile Inner Ring.' : ''}
                             ${tile.type === 'transithub' ? 'Safe international resting hub on the Inner Ring.' : ''}
                             ${tile.type === 'parking' ? (this.state.settings.freeParkingPotRule ? `Claim accumulated pot ($${this.state.freeParkingPot}).` : `${tile.name}: safe resting space.`) : ''}
                             ${tile.type === 'gotojail' ? `Go directly to Jail (Tile ${this.state.getJailTileId()}). Do not pass GO, do not collect $${goSal}.` : ''}

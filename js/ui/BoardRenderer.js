@@ -136,12 +136,14 @@ export class BoardRenderer {
         if (isWorld) {
             if (tile.id === 0) {
                 gatewayHtml = `<span class="pointer-events-none absolute -left-2 top-1/2 -translate-y-1/2 z-30 px-1 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[8px] font-black leading-none shadow-glow-amber">◀</span>`;
-            } else if (tile.id === 51) {
-                gatewayHtml = `<span title="Enters Inner Ring" class="pointer-events-none absolute -left-2.5 top-1/2 -translate-y-1/2 z-30 px-1 py-0.5 rounded-full bg-sky-400 text-slate-950 text-[7px] font-black leading-none shadow-glow-cyan">◀ IN</span>`;
-            } else if (tile.id === 52) {
-                gatewayHtml = `<span title="Inner Ring Path" class="pointer-events-none absolute -left-2 top-1/2 -translate-y-1/2 z-30 px-1 py-0.5 rounded-full bg-sky-400 text-slate-950 text-[8px] font-black leading-none shadow-glow-cyan">◀</span>`;
+            } else if (tile.id === 20) {
+                gatewayHtml = `<span title="Crosses into Inner Ring" class="pointer-events-none absolute -right-2.5 top-1/2 -translate-y-1/2 z-30 px-1 py-0.5 rounded-full bg-sky-400 text-slate-950 text-[7px] font-black leading-none shadow-glow-cyan">▶ IN</span>`;
+            } else if (tile.id === 21) {
+                gatewayHtml = `<span title="Inner Ring Path" class="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-2 z-30 px-1 py-0.5 rounded-full bg-sky-400 text-slate-950 text-[8px] font-black leading-none shadow-glow-cyan">▼</span>`;
+            } else if (tile.id === 64) {
+                gatewayHtml = `<span title="Exits to Outer Ring" class="pointer-events-none absolute -left-2.5 top-1/2 -translate-y-1/2 z-30 px-1 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[7px] font-black leading-none shadow-glow-amber">◀ OUT</span>`;
             } else if (tile.id === 95) {
-                gatewayHtml = `<span title="Exits to GO (+$300)" class="pointer-events-none absolute -bottom-2 -right-2 z-30 px-1 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[7px] font-black leading-none shadow-glow-emerald">↘ GO</span>`;
+                gatewayHtml = `<span title="Advances straight to GO (+$300)" class="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-2 z-30 px-1 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[7px] font-black leading-none shadow-glow-emerald">▼ GO</span>`;
             }
         }
 
@@ -159,7 +161,7 @@ export class BoardRenderer {
         // Corner layout
         if (tile.side === 'corner') {
             const cornerIcon = this.getCornerIcon(tile);
-            const cornerBorder = tile.id === 52 && !isSelected ? 'border-sky-400/80' : ringClass;
+            const cornerBorder = tile.type === 'innergate' && !isSelected ? 'border-sky-400/80' : ringClass;
             return `
                 <div onclick="window.appInspectTile(${tile.id})" title="${this.escapeHtml(tile.name)}"
                     style="grid-row: ${tile.row}; grid-column: ${tile.col};"
@@ -203,6 +205,7 @@ export class BoardRenderer {
                     style="grid-row: ${tile.row}; grid-column: ${tile.col};"
                     class="board-tile tile-outer-surface relative rounded-md sm:rounded-lg ${innerRingClass} border ${ringClass} ${mortgagedClass} flex flex-col justify-between cursor-pointer select-none overflow-visible">
                     ${bubbleHtml}
+                    ${gatewayHtml}
                     ${ownerDotHtml}
                     ${tile.side === 'bottom' ? barHtml + bodyHtml : bodyHtml + barHtml}
                 </div>
@@ -230,6 +233,7 @@ export class BoardRenderer {
                     style="grid-row: ${tile.row}; grid-column: ${tile.col};"
                     class="board-tile tile-outer-surface relative rounded-md sm:rounded-lg ${innerRingClass} border ${ringClass} ${mortgagedClass} flex flex-row justify-between cursor-pointer select-none overflow-visible">
                     ${bubbleHtml}
+                    ${gatewayHtml}
                     ${ownerDotHtml}
                     ${gatewayHtml}
                     ${tile.side === 'left' ? bodyHtml + barHtml : barHtml + bodyHtml}
