@@ -46,8 +46,8 @@ Switch seamlessly between modes from the Main Menu (starting cash and bank suppl
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+git clone https://github.com/efbe2121/Monopoly-with-AI.git
+cd Monopoly-with-AI
 ```
 
 ### 2. (Optional) Configure API Keys in `.env`
