@@ -1,3 +1,11 @@
+## ©️ Ownership & License
+
+**Copyright © 2026 [Yohankristian / @efbe2121]. All Rights Reserved.**
+
+This repository is shared for viewing and portfolio purposes only. You may not copy, redistribute, sell, or reuse the source code, custom World Edition board data, or visual assets without written permission from the author.
+
+*Disclaimer: This is an unofficial personal/educational project. "Monopoly" is a registered trademark of Hasbro, Inc.; this project is not affiliated with or endorsed by Hasbro.*
+
 # 🎩 Gemini Monopoly — Classic & World Edition
 
 An object-oriented, multi-agent **Monopoly** web application where you compete against three distinct AI opponents (**Marcus**, **Evelyn**, and **Leo**) powered by **Google Gemini** (with automatic **Groq** failover and a built-in **Heuristic** offline mode).
