@@ -135,8 +135,6 @@ You can play offline in heuristic mode out of the box, or add free-tier API keys
 2. Go to [Groq API Keys](https://console.groq.com/keys) and click **Create API Key**.
 3. Copy the generated key (`gsk_...`) into `GROQ_API_KEY` in your `.env` file so the game automatically fails over to Groq (e.g., `openai/gpt-oss-120b` or `openai/gpt-oss-20b`) if Gemini times out or rate-limits.
 
-> ⚠️ **Keep your keys private:** `.env` is for local use only—never commit real API keys to GitHub.
-
 ---
 
 ## 🛠️ Credits & Quality Assurance
