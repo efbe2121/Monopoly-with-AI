@@ -1,3 +1,5 @@
+import { inferCardMetadata } from '../ui/AssetPlaceholders.js';
+
 /**
  * Runs the Monopoly turn lifecycle for both the 40-tile Classic Board
  * and the 86-tile World Edition double-ring board:
@@ -53,7 +55,8 @@ export class TurnEngine {
         player.inJail = false;
         player.jailTurns = 0;
         if (this.state.settings.freeParkingPotRule) this.state.freeParkingPot += 50;
-        this.sound.playCoin();
+        this.sound.playRentOrTaxPaid?.() || this.sound.playCoin();
+        this.ui.spawnCashPopup?.(player.id, -50, 'Bail');
         this.ui.addFeedMessage(player.name, player.textClass, player.avatar, 'Paid $50 bail and left Jail.');
         this.ui.renderAll();
         return true;
@@ -70,14 +73,20 @@ export class TurnEngine {
         return true;
     }
 
-    sendToJail(player, reason = 'Sent directly to Jail!') {
-        this.sound.playAlert();
+    async sendToJail(player, reason = 'Sent directly to Jail!', stampText = 'GO TO JAIL') {
+        if (this.sound.playPoliceSirenAndSlam) this.sound.playPoliceSirenAndSlam();
+        else this.sound.playAlert();
         player.pos = this.state.getJailTileId(); // 10 on Classic, 12 on World Edition
         player.inJail = true;
         player.jailTurns = 0;
         this.state.doublesCount = 0;
         this.state.extraRollPending = false;
+        this.state.recordJailVisit?.(player.id);
         this.ui.addFeedMessage(player.name, player.textClass, '🚓', reason);
+        this.ui.renderAll();
+        if (this.ui.showJailCutscene) {
+            await this.ui.showJailCutscene(player, reason, stampText);
+        }
     }
 
     /**
@@ -100,7 +109,9 @@ export class TurnEngine {
 
         const payout = unmortgagedCount * amount;
         player.cash += payout;
-        this.sound.playCoin();
+        this.state.recordDividendEarned?.(player.id, payout);
+        this.sound.playPayDay?.() || this.sound.playCoin();
+        this.ui.spawnCashPopup?.(player.id, payout, 'Dividend');
         this.ui.addFeedMessage(
             player.name,
             player.textClass,
@@ -300,6 +311,7 @@ export class TurnEngine {
         if (!firstPlayer) return;
 
         this.state.turnPhase = 'PRE_ROLL';
+        this.state.recordRoundTelemetry?.();
         this.processStartOfTurnPassiveIncome(firstPlayer);
         this.ui.addFeedMessage('Match Live', 'text-emerald-400', '🎬', `${firstPlayer.avatar} ${firstPlayer.name} begins Turn 1!`);
         this.ui.renderAll();
@@ -338,7 +350,8 @@ export class TurnEngine {
                     this.ui.addFeedMessage(player.name, player.textClass, player.avatar, `Failed 3rd Jail roll (${d1}+${d2}) — must pay $50 fine and move ${total}.`);
                     player.inJail = false;
                     player.jailTurns = 0;
-                    await this.chargePlayer(player, 50, null, 'Mandatory $50 Jail fine');
+                    this.sound.playRentOrTaxPaid?.();
+                    await this.chargePlayer(player, 50, null, 'Mandatory $50 Jail fine', 'Bail');
                     if (player.bankrupt || this.state.turnPhase === 'GAME_OVER') return;
                 } else {
                     this.ui.addFeedMessage(player.name, player.textClass, player.avatar, `Rolled ${d1}+${d2} — remains in Jail (Attempt ${player.jailTurns}/3).`);
@@ -354,7 +367,7 @@ export class TurnEngine {
                 this.state.doublesCount += 1;
                 if (this.state.doublesCount >= 3) {
                     this.ui.addFeedMessage(player.name, player.textClass, player.avatar, `Rolled ${d1}+${d2} — 3 consecutive doubles! Speeding straight to Jail!`);
-                    this.sendToJail(player, 'Caught speeding (3 doubles in a row) — Go directly to Jail!');
+                    await this.sendToJail(player, 'Caught speeding (3 doubles in a row) — Go directly to Jail!', 'CAUGHT SPEEDING — 3 DOUBLES');
                     this.state.turnPhase = 'LANDED';
                     this.ui.renderAll();
                     return;
@@ -383,18 +396,24 @@ export class TurnEngine {
 
         for (let i = 0; i < count; i++) {
             player.pos = (player.pos + direction + len) % len;
+            let passedReward = null;
             if (direction > 0 && player.pos === 0) {
                 player.cash += goSalary;
-                this.sound.playCoin();
+                this.sound.playGoSalary?.() || this.sound.playCoin();
+                passedReward = { amount: goSalary, label: 'GO' };
                 this.ui.addFeedMessage(player.name, player.textClass, '💵', `${player.name} passed GO and collected $${goSalary}!`);
             } else if (direction > 0 && payDayTileId !== null && payDaySalary > 0 && player.pos === payDayTileId) {
                 player.cash += payDaySalary;
-                this.sound.playCoin();
+                this.sound.playPayDay?.() || this.sound.playCoin();
+                passedReward = { amount: payDaySalary, label: 'Pay Day' };
                 this.ui.addFeedMessage(player.name, player.textClass, '💵', `${player.name} passed Pay Day and collected $${payDaySalary}!`);
             }
             this.sound.playTone(400 + i * 18, 0.04, 'sine', 0.03);
             this.ui.renderBoard();
             this.ui.renderPlayersRoster();
+            if (passedReward) {
+                this.ui.spawnCashPopup?.(player.id, passedReward.amount, passedReward.label);
+            }
             await this.sleep(hopMs);
         }
     }
@@ -415,22 +434,26 @@ export class TurnEngine {
         } else if (tile.type === 'transithub') {
             this.ui.addFeedMessage(player.name, player.textClass, '🧭', `Resting safely at ${tile.name}.`);
         } else if (tile.type === 'gotojail') {
-            this.sendToJail(player, `🚨 Landed on ${tile.name} — Sent directly to Jail!`);
+            const stampText = (this.state.isWorldMode() || (tile.name || '').toLowerCase().includes('interpol'))
+                ? 'INTERPOL DETENTION'
+                : 'GO TO JAIL';
+            await this.sendToJail(player, `🚨 Landed on ${tile.name} — Sent directly to Jail!`, stampText);
         } else if (tile.type === 'parking') {
             if (this.state.settings.freeParkingPotRule && this.state.freeParkingPot > 0) {
                 const pot = this.state.freeParkingPot;
                 player.cash += pot;
                 this.state.freeParkingPot = 0;
-                this.sound.playCoin();
+                this.sound.playPayDay?.() || this.sound.playCoin();
+                this.ui.spawnCashPopup?.(player.id, pot, 'Pot');
                 this.ui.addFeedMessage(player.name, player.textClass, '🅿️', `Claimed the ${tile.name} pot of $${pot}!`);
             } else {
                 this.ui.addFeedMessage(player.name, player.textClass, '🅿️', `Resting at ${tile.name}.`);
             }
         } else if (tile.type === 'tax') {
-            this.sound.playAlert();
+            this.sound.playRentOrTaxPaid?.() || this.sound.playAlert();
             this.ui.addFeedMessage(player.name, player.textClass, '💸', `Assessed $${tile.amount} for ${tile.name}.`);
             if (this.state.settings.freeParkingPotRule) this.state.freeParkingPot += tile.amount;
-            await this.chargePlayer(player, tile.amount, null, tile.name);
+            await this.chargePlayer(player, tile.amount, null, tile.name, 'Tax');
         } else if (tile.type === 'chance' || tile.type === 'chest') {
             await this.triggerCardDraw(player, tile.type);
         } else if (tile.isOwnable()) {
@@ -452,9 +475,13 @@ export class TurnEngine {
                     this.ui.addFeedMessage('Utility Roll', 'text-teal-300', '🎲', `${player.name} threw ${u1}+${u2}=${diceTotal} for Chance Utility rent (${overrideRentMult}×)!`);
                 }
                 const rent = tile.calculateRent(this.state, diceTotal, overrideRentMult);
-                this.sound.playAlert();
+                if (owner.id === 'human' && player.id !== 'human') {
+                    this.sound.playRentCollected?.() || this.sound.playCoin();
+                } else {
+                    this.sound.playRentOrTaxPaid?.() || this.sound.playAlert();
+                }
                 this.ui.addFeedMessage(player.name, player.textClass, '💸', `Owes $${rent} rent to ${owner.name} for ${tile.name}.`);
-                await this.chargePlayer(player, rent, owner, `Rent on ${tile.name}`);
+                await this.chargePlayer(player, rent, owner, `Rent on ${tile.name}`, 'Rent', tile.id);
             }
         }
 
@@ -476,19 +503,27 @@ export class TurnEngine {
             ? (deckType === 'chest' ? 'World Chest' : 'World Chance')
             : (deckType === 'chest' ? 'Community Chest' : 'Chance');
         const icon = deckType === 'chest' ? '📦' : '🎴';
-        const catTag = card.category ? ` [${card.category}]` : '';
+        const meta = inferCardMetadata(card, deckType, deckMode);
+        const catTag = meta.category ? ` [${meta.category}]` : '';
         this.ui.addFeedMessage(`${deckLabel}${catTag}`, 'text-amber-300', icon, `${player.name} drew: "${card.text}"`);
-        await this.sleep(380);
+        this.sound.playCardFlip?.(meta.category);
+        if (this.ui.showCardReveal) {
+            await this.ui.showCardReveal(player, deckType, deckMode, card);
+        } else {
+            await this.sleep(380);
+        }
 
         switch (card.action) {
             case 'cash':
                 player.cash += card.amount;
                 this.sound.playCoin();
+                this.ui.spawnCashPopup?.(player.id, card.amount, 'Card');
                 break;
 
             case 'tax':
+                this.sound.playRentOrTaxPaid?.();
                 if (this.state.settings.freeParkingPotRule) this.state.freeParkingPot += card.amount;
-                await this.chargePlayer(player, card.amount, null, `${deckLabel} Fee`);
+                await this.chargePlayer(player, card.amount, null, `${deckLabel} Fee`, 'Tax');
                 break;
 
             case 'airport_bonus': {
@@ -498,6 +533,7 @@ export class TurnEngine {
                 if (bonus > 0) {
                     player.cash += bonus;
                     this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(player.id, bonus, 'Airports');
                     this.ui.addFeedMessage('Airport Royalties', 'text-sky-300', '✈️', `${player.name} owns ${count} airport(s) → Collected $${bonus}!`);
                 } else {
                     this.ui.addFeedMessage('Airport Royalties', 'text-slate-400', '✈️', `${player.name} owns 0 airports → $0 collected.`);
@@ -511,7 +547,9 @@ export class TurnEngine {
                 const payout = unmortgaged * perProp;
                 if (payout > 0) {
                     player.cash += payout;
-                    this.sound.playCoin();
+                    this.state.recordDividendEarned?.(player.id, payout);
+                    this.sound.playPayDay?.() || this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(player.id, payout, 'Dividend');
                     this.ui.addFeedMessage('Bonus Dividend', 'text-emerald-300', '💰', `${player.name} collected $${payout} (${unmortgaged} unmortgaged deeds × $${perProp})!`);
                 } else {
                     this.ui.addFeedMessage('Bonus Dividend', 'text-slate-400', '💰', `${player.name} has 0 unmortgaged deeds → $0 collected.`);
@@ -525,8 +563,9 @@ export class TurnEngine {
                 const totalTax = ownedCount * perProp;
                 this.ui.addFeedMessage('Asset Tax', 'text-amber-300', '🏛️', `${player.name} owns ${ownedCount} properties → Asset tax bill: $${totalTax}.`);
                 if (totalTax > 0) {
+                    this.sound.playRentOrTaxPaid?.();
                     if (this.state.settings.freeParkingPotRule) this.state.freeParkingPot += totalTax;
-                    await this.chargePlayer(player, totalTax, null, `${deckLabel} Asset Tax`);
+                    await this.chargePlayer(player, totalTax, null, `${deckLabel} Asset Tax`, 'Tax');
                 }
                 break;
             }
@@ -537,7 +576,7 @@ export class TurnEngine {
                 break;
 
             case 'jail':
-                this.sendToJail(player, `${player.name} sent straight to Jail by ${deckLabel}!`);
+                await this.sendToJail(player, `${player.name} sent straight to Jail by ${deckLabel}!`, 'CARD ARREST');
                 break;
 
             case 'repairs': {
@@ -551,25 +590,28 @@ export class TurnEngine {
                 const fee = houses * card.perHouse + hotels * card.perHotel;
                 this.ui.addFeedMessage('Repairs', 'text-amber-300', '🔧', `${player.name} owns ${houses} houses & ${hotels} hotels → Total repair bill: $${fee}.`);
                 if (fee > 0) {
+                    this.sound.playRentOrTaxPaid?.();
                     if (this.state.settings.freeParkingPotRule) this.state.freeParkingPot += fee;
-                    await this.chargePlayer(player, fee, null, `${deckLabel} Repairs`);
+                    await this.chargePlayer(player, fee, null, `${deckLabel} Repairs`, 'Repairs');
                 }
                 break;
             }
 
             case 'pay_all_players': {
+                this.sound.playRentOrTaxPaid?.();
                 const others = this.state.getActivePlayers().filter(p => p.id !== player.id);
                 for (const other of others) {
                     if (player.bankrupt) break;
-                    await this.chargePlayer(player, card.amount, other, `${deckLabel} Table payout`);
+                    await this.chargePlayer(player, card.amount, other, `${deckLabel} Table payout`, 'Card');
                 }
                 break;
             }
 
             case 'collect_all_players': {
+                this.sound.playRentCollected?.();
                 const others = this.state.getActivePlayers().filter(p => p.id !== player.id);
                 for (const other of others) {
-                    await this.chargePlayer(other, card.amount, player, `${deckLabel} Table gift`);
+                    await this.chargePlayer(other, card.amount, player, `${deckLabel} Table gift`, 'Card');
                 }
                 break;
             }
@@ -588,7 +630,8 @@ export class TurnEngine {
 
                 if (card.collectGo && this.didForwardJumpHit(startPos, targetId, 0)) {
                     player.cash += goSalary;
-                    this.sound.playCoin();
+                    this.sound.playGoSalary?.() || this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(player.id, goSalary, 'GO');
                     this.ui.addFeedMessage(
                         player.name,
                         player.textClass,
@@ -598,7 +641,8 @@ export class TurnEngine {
                 }
                 if (shouldCollectPayDay && this.didForwardJumpHit(startPos, targetId, payDayTileId)) {
                     player.cash += payDaySalary;
-                    this.sound.playCoin();
+                    this.sound.playPayDay?.() || this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(player.id, payDaySalary, 'Pay Day');
                     this.ui.addFeedMessage(
                         player.name,
                         player.textClass,
@@ -621,12 +665,14 @@ export class TurnEngine {
                 const nextRr = rrs.find(id => id > startPos) ?? rrs[0];
                 if (this.didForwardJumpHit(startPos, nextRr, 0)) {
                     player.cash += goSalary;
-                    this.sound.playCoin();
+                    this.sound.playGoSalary?.() || this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(player.id, goSalary, 'GO');
                     this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${goSalary} passing GO!`);
                 }
                 if (payDayTileId !== null && payDaySalary > 0 && this.didForwardJumpHit(startPos, nextRr, payDayTileId)) {
                     player.cash += payDaySalary;
-                    this.sound.playCoin();
+                    this.sound.playPayDay?.() || this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(player.id, payDaySalary, 'Pay Day');
                     this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${payDaySalary} passing Pay Day!`);
                 }
                 player.pos = nextRr;
@@ -642,12 +688,14 @@ export class TurnEngine {
                 const nextUtil = utils.find(id => id > startPos) ?? utils[0];
                 if (this.didForwardJumpHit(startPos, nextUtil, 0)) {
                     player.cash += goSalary;
-                    this.sound.playCoin();
+                    this.sound.playGoSalary?.() || this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(player.id, goSalary, 'GO');
                     this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${goSalary} passing GO!`);
                 }
                 if (payDayTileId !== null && payDaySalary > 0 && this.didForwardJumpHit(startPos, nextUtil, payDayTileId)) {
                     player.cash += payDaySalary;
-                    this.sound.playCoin();
+                    this.sound.playPayDay?.() || this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(player.id, payDaySalary, 'Pay Day');
                     this.ui.addFeedMessage(player.name, player.textClass, '💵', `Collected $${payDaySalary} passing Pay Day!`);
                 }
                 player.pos = nextUtil;
@@ -662,12 +710,24 @@ export class TurnEngine {
      * Charges a player; if cash goes negative, triggers asset liquidation (AI auto / Human interactive modal)
      * before declaring bankruptcy.
      */
-    async chargePlayer(player, amount, creditor, reason) {
+    async chargePlayer(player, amount, creditor, reason, popupLabel = '', rentTileId = null) {
         if (player.bankrupt || amount <= 0) return;
 
-        if (player.cash >= amount) {
+        const label = popupLabel || (creditor ? 'Rent' : 'Tax');
+        const applyPayment = () => {
             player.cash -= amount;
-            if (creditor && !creditor.bankrupt) creditor.cash += amount;
+            this.ui.spawnCashPopup?.(player.id, -amount, label);
+            if (creditor && !creditor.bankrupt) {
+                creditor.cash += amount;
+                this.ui.spawnCashPopup?.(creditor.id, amount, label);
+            }
+            if (rentTileId !== null && rentTileId !== undefined && creditor) {
+                this.state.recordRentPayment?.(player.id, creditor.id, rentTileId, amount);
+            }
+        };
+
+        if (player.cash >= amount) {
+            applyPayment();
             return;
         }
 
@@ -675,8 +735,7 @@ export class TurnEngine {
         if (player.isAI) {
             this.buildEngine.autoLiquidateForAI(player, amount);
             if (player.cash >= amount) {
-                player.cash -= amount;
-                if (creditor && !creditor.bankrupt) creditor.cash += amount;
+                applyPayment();
                 return;
             }
             await this.handleBankruptcy(player, creditor, reason);
@@ -685,8 +744,7 @@ export class TurnEngine {
             if (player.getLiquidationPotential(this.state) >= amount) {
                 await this.waitForHumanDebtResolution(player, amount, reason);
                 if (player.cash >= amount) {
-                    player.cash -= amount;
-                    if (creditor && !creditor.bankrupt) creditor.cash += amount;
+                    applyPayment();
                     return;
                 }
             }
@@ -744,16 +802,22 @@ export class TurnEngine {
 
         if (creditor && !creditor.bankrupt) {
             creditor.cash += remainingCash;
+            if (remainingCash > 0) this.ui.spawnCashPopup?.(creditor.id, remainingCash, 'Seized');
             creditor.getOutOfJailCards += player.getOutOfJailCards;
             player.getOutOfJailCards = 0;
+            let totalMortFees = 0;
             for (const tile of ownedTiles) {
                 const own = this.state.ownership[tile.id];
                 own.ownerId = creditor.id;
                 if (own.mortgaged) {
                     const fee = tile.getMortgageInterestFee();
-                    if (creditor.cash >= fee) creditor.cash -= fee;
+                    if (creditor.cash >= fee) {
+                        creditor.cash -= fee;
+                        totalMortFees += fee;
+                    }
                 }
             }
+            if (totalMortFees > 0) this.ui.spawnCashPopup?.(creditor.id, -totalMortFees, 'Mort Fee');
             this.ui.addFeedMessage('BANKRUPTCY', 'text-rose-400', '💀', `${player.name} went bankrupt to ${creditor.name} (${reason})! All assets transferred to ${creditor.name}.`);
         } else {
             player.getOutOfJailCards = 0;
@@ -763,7 +827,7 @@ export class TurnEngine {
             this.ui.addFeedMessage('BANKRUPTCY', 'text-rose-400', '💀', `${player.name} went bankrupt to the Bank (${reason})! Properties returned to Bank.`);
         }
 
-        this.sound.playAlert();
+        this.sound.playBankruptcy?.() || this.sound.playAlert();
         this.state.extraRollPending = false;
         this.checkVictoryCondition();
     }
@@ -772,6 +836,7 @@ export class TurnEngine {
         const alive = this.state.getActivePlayers();
         if (alive.length <= 1) {
             this.state.turnPhase = 'GAME_OVER';
+            this.state.recordRoundTelemetry?.();
             this.ui.showGameOver(alive[0] || this.state.players[0]);
             return true;
         }
@@ -816,7 +881,8 @@ export class TurnEngine {
                         p.adjustGrudge(winner.id, -1);
                     }
                 }
-                this.sound.playCoin();
+                this.sound.playAuctionGavel?.() || this.sound.playCoin();
+                this.ui.spawnCashPopup?.(winner.id, -auc.highestBid, 'Auction');
                 this.ui.addFeedMessage('Auction Sold!', 'text-emerald-400', '🔨', `${winner.name} won ${tile.name} at auction for $${auc.highestBid}!`);
                 break;
             }
@@ -853,7 +919,7 @@ export class TurnEngine {
                 if (minBid <= maxWilling) {
                     auc.highestBid = minBid;
                     auc.highestBidderId = bidder.id;
-                    this.sound.playTone(620, 0.06, 'sine', 0.04);
+                    this.sound.playAuctionTick?.() || this.sound.playTone(620, 0.06, 'sine', 0.04);
                     this.ui.addFeedMessage(bidder.name, bidder.textClass, '🔨', `Bid $${minBid} for ${tile.name}!`);
                 } else {
                     auc.passedIds.add(bidder.id);
@@ -865,7 +931,7 @@ export class TurnEngine {
                 if (action.type === 'bid' && action.amount >= minBid && bidder.cash >= action.amount) {
                     auc.highestBid = action.amount;
                     auc.highestBidderId = bidder.id;
-                    this.sound.playTone(720, 0.07, 'sine', 0.05);
+                    this.sound.playAuctionTick?.() || this.sound.playTone(720, 0.07, 'sine', 0.05);
                     this.ui.addFeedMessage('You', 'text-cyan-400', '🔨', `Bid $${action.amount} for ${tile.name}!`);
                 } else {
                     auc.passedIds.add(bidder.id);
@@ -989,6 +1055,7 @@ export class TurnEngine {
         player.cash -= tile.price;
         this.state.ownership[tile.id] = { ownerId: player.id, houses: 0, mortgaged: false };
         this.sound.playCoin();
+        this.ui.spawnCashPopup?.(player.id, -tile.price, 'Buy');
         this.ui.addFeedMessage(player.name, player.textClass, '🏷️', `Purchased ${tile.name} for $${tile.price}!`);
         this.ui.renderAll();
     }
@@ -1062,6 +1129,8 @@ export class TurnEngine {
     confirmNextTurn() {
         if (this._nextTurnResolver) {
             this._nextTurnResolver();
+        } else if (this.state.turnPhase === 'AWAITING_NEXT_TURN') {
+            this.advanceToNextPlayer();
         }
     }
 
@@ -1074,6 +1143,7 @@ export class TurnEngine {
         }
         if (nextIdx <= this.state.currentPlayerIndex) {
             this.state.round += 1;
+            this.state.recordRoundTelemetry?.();
         }
 
         this.state.currentPlayerIndex = nextIdx;
@@ -1144,6 +1214,7 @@ export class TurnEngine {
                     aiPlayer.cash -= landedTile.price;
                     this.state.ownership[landedTile.id] = { ownerId: aiPlayer.id, houses: 0, mortgaged: false };
                     this.sound.playCoin();
+                    this.ui.spawnCashPopup?.(aiPlayer.id, -landedTile.price, 'Buy');
                     this.ui.addFeedMessage(aiPlayer.name, aiPlayer.textClass, '🏷️', `Bought ${landedTile.name} for $${landedTile.price}!`);
                 } else {
                     await this.runAuction(landedTile, aiPlayer.id);
@@ -1235,7 +1306,7 @@ export class TurnEngine {
                 return;
             }
             this.tradeEngine.executeTradeTransfer(fromAi, human, trade);
-            this.sound.playCoin();
+            this.sound.playTradeAccepted?.() || this.sound.playCoin();
             this.ui.addFeedMessage('You', 'text-cyan-400', '🤝', `Accepted ${fromAi.name}'s trade offer!`);
         } else {
             this.ui.addFeedMessage('You', 'text-cyan-400', '✋', `Declined ${fromAi.name}'s trade offer.`);

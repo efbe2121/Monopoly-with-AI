@@ -231,7 +231,7 @@ export class TradeEngine {
         if (evaluation.accept) {
             this.executeTradeTransfer(human, targetAi, trade);
             targetAi.adjustGrudge(human.id, 1);
-            this.sound.playCoin();
+            this.sound.playTradeAccepted?.() || this.sound.playCoin();
             this.ui.addFeedMessage('Trade Closed', 'text-emerald-400', '🤝', `${targetAi.name} accepted your trade!`);
             this.ui.showToast(`Trade accepted by ${targetAi.name}!`);
         } else {
@@ -284,7 +284,7 @@ export class TradeEngine {
 
         if (evaluation.accept) {
             this.executeTradeTransfer(fromAi, target, trade);
-            this.sound.playCoin();
+            this.sound.playTradeAccepted?.() || this.sound.playCoin();
             this.ui.addFeedMessage('Deal Closed', 'text-purple-300', '🤝', `${fromAi.name} & ${target.name} finalized their trade!`);
         } else {
             this.sound.playAlert();
@@ -299,6 +299,9 @@ export class TradeEngine {
      * Transfers cash, Get Out of Jail Free cards, and properties (applying Monopoly's 10% mortgaged transfer interest rule).
      */
     executeTradeTransfer(fromPlayer, toPlayer, trade) {
+        const fromBefore = fromPlayer.cash;
+        const toBefore = toPlayer.cash;
+
         fromPlayer.cash -= trade.offerCash;
         toPlayer.cash += trade.offerCash;
         toPlayer.cash -= trade.requestCash;
@@ -327,5 +330,10 @@ export class TradeEngine {
 
         transferList(trade.offerPropertyIds, toPlayer);
         transferList(trade.requestPropertyIds, fromPlayer);
+
+        const fromDelta = fromPlayer.cash - fromBefore;
+        const toDelta = toPlayer.cash - toBefore;
+        if (fromDelta !== 0) this.ui.spawnCashPopup?.(fromPlayer.id, fromDelta, 'Trade');
+        if (toDelta !== 0) this.ui.spawnCashPopup?.(toPlayer.id, toDelta, 'Trade');
     }
 }

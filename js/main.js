@@ -60,6 +60,7 @@ class MonopolyApp {
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 this.setMasterConsoleOpen(false);
+                this.ui?.closePortfolioModal();
             }
         });
     }
@@ -99,7 +100,10 @@ class MonopolyApp {
             setLlmStatus: (label, pulsing) => this.ui?.setLlmStatus(label, pulsing),
             updateJsonViewer: (obj) => this.ui?.updateJsonViewer(obj),
             showGameOver: (winner) => this.ui?.showGameOver(winner),
-            showToast: (msg) => this.ui?.showToast(msg)
+            showToast: (msg) => this.ui?.showToast(msg),
+            spawnCashPopup: (playerId, delta, label) => this.ui?.spawnCashPopup(playerId, delta, label),
+            showJailCutscene: (player, reason, stampText) => this.ui?.showJailCutscene(player, reason, stampText),
+            showCardReveal: (player, deckType, deckMode, card) => this.ui?.showCardReveal(player, deckType, deckMode, card)
         };
 
         this.agentMaster = new AgentMaster(this.state, uiCallbacks);
@@ -273,10 +277,18 @@ class MonopolyApp {
 
         window.appConfirmFirstTurn = () => this.turnEngine.confirmFirstTurn();
 
+        window.appOpenPortfolioModal = () => this.ui.openPortfolioModal();
+        window.appClosePortfolioModal = () => this.ui.closePortfolioModal();
+        window.appSaveMatch = () => this.saveMatchToStorage();
+        window.appResumeSavedMatch = () => this.resumeSavedMatch();
+        window.appDeleteSavedMatch = () => this.deleteSavedMatch();
         window.appExitToMenu = async () => {
             if (this._isTransitioning) return;
             this._isTransitioning = true;
             this.setMasterConsoleOpen(false);
+            this.ui.closePortfolioModal();
+            document.getElementById('gameover-modal')?.classList.add('hidden');
+            document.getElementById('gameover-modal')?.classList.remove('flex');
 
             await this.ui.runDoorTransition('close', () => {
                 this.resetGame(true);
@@ -467,6 +479,85 @@ class MonopolyApp {
             navigator.clipboard?.writeText(viewer.textContent || '');
             this.ui.showToast('State JSON copied to clipboard');
         };
+    }
+
+    /**
+     * #5 Manually snapshots the current match into localStorage (zero background autosaving).
+     */
+    saveMatchToStorage() {
+        const safePhases = new Set(['PRE_ROLL', 'LANDED', 'AWAITING_FIRST_TURN', 'AWAITING_NEXT_TURN', 'GAME_OVER']);
+        if (!this.state?.settingsLocked || !safePhases.has(this.state.turnPhase)) {
+            this.ui.showToast('Finish the current roll, trade, or auction before saving!');
+            return;
+        }
+        try {
+            const snapshot = this.state.serializeMatch(this.boardRenderer?.selectedTileId ?? null);
+            localStorage.setItem('gemini_monopoly_saved_match_v1', JSON.stringify(snapshot));
+            this.sound.playPayDay?.() || this.sound.playCoin();
+            this.ui.renderResumeBanner();
+            this.ui.showToast(`💾 Match saved (Round ${this.state.round})!`);
+        } catch (err) {
+            console.error('[SaveMatch]', err);
+            this.ui.showToast('Unable to save match to localStorage.');
+        }
+    }
+
+    deleteSavedMatch() {
+        try {
+            localStorage.removeItem('gemini_monopoly_saved_match_v1');
+            this.ui.renderResumeBanner();
+            this.ui.showToast('🗑️ Saved match deleted.');
+        } catch (err) {
+            console.error('[DeleteMatch]', err);
+        }
+    }
+
+    async resumeSavedMatch() {
+        if (this._isTransitioning) return;
+        let snap = null;
+        try {
+            const raw = localStorage.getItem('gemini_monopoly_saved_match_v1');
+            if (raw) snap = JSON.parse(raw);
+        } catch {
+            snap = null;
+        }
+        if (!snap || snap.version !== 1) {
+            this.ui.showToast('No valid saved match found.');
+            this.ui.renderResumeBanner();
+            return;
+        }
+
+        this._isTransitioning = true;
+        try {
+            this.state.restoreFromSnapshot(snap);
+            this.ui.closePortfolioModal();
+            document.getElementById('gameover-modal')?.classList.add('hidden');
+            document.getElementById('gameover-modal')?.classList.remove('flex');
+            if (this.boardRenderer) {
+                this.boardRenderer.selectedTileId = snap.selectedTileId ?? this.state.boardConfig.defaultSelectedTileId;
+            }
+            const thoughtsLog = document.getElementById('console-tab-thoughts');
+            if (thoughtsLog) thoughtsLog.innerHTML = '';
+
+            this.ui.addFeedMessage(
+                'Save Loaded',
+                'text-emerald-300',
+                '💾',
+                `Resumed saved ${this.state.boardConfig.name} match at Round ${this.state.round}.`
+            );
+
+            await this.ui.transitionToBoardWithDoors();
+            this._isTransitioning = false;
+
+            const activePlayer = this.state.getCurrentPlayer();
+            if (activePlayer?.isAI && this.state.turnPhase === 'PRE_ROLL') {
+                await this.turnEngine.runAiAgentTurn(activePlayer);
+            }
+        } catch (err) {
+            this._isTransitioning = false;
+            console.error('[ResumeMatch]', err);
+            this.ui.showToast('Failed to restore saved match snapshot.');
+        }
     }
 }
 

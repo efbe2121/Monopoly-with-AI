@@ -204,6 +204,11 @@ export class BoardRenderer {
         const innerRingClass = isWorld && tile.ring === 'inner' ? 'tile-inner-ring' : '';
         const payDayClass = tile.type === 'payday' ? 'tile-payday-surface' : '';
         const mortgagedClass = own?.mortgaged ? 'tile-mortgaged opacity-75' : '';
+        const isCompletedMonopoly = tile.type === 'property' && Boolean(owner) && !own?.mortgaged && this.state.hasFullColorSet(owner.id, tile.color);
+        const monopolyClass = isCompletedMonopoly ? 'tile-monopoly-glow' : '';
+        const crownHtml = isCompletedMonopoly
+            ? '<span class="monopoly-crown-badge" title="Completed Monopoly Set">👑</span>'
+            : '';
         const housesHtml = own?.houses
             ? `<span class="t-houses leading-none tracking-tighter drop-shadow">${this.buildEngine.formatBuildingIcons(own.houses)}</span>`
             : '';
@@ -295,9 +300,10 @@ export class BoardRenderer {
             return `
                 <div onclick="window.appInspectTile(${tile.id})" title="${this.escapeHtml(tile.name)}"
                     style="grid-row: ${gridRow}; grid-column: ${gridCol};"
-                    class="board-tile tile-outer-surface relative rounded-md sm:rounded-lg ${innerRingClass} border ${ringClass} ${mortgagedClass} flex flex-col justify-between cursor-pointer select-none overflow-visible">
+                    class="board-tile tile-outer-surface relative rounded-md sm:rounded-lg ${innerRingClass} border ${ringClass} ${monopolyClass} ${mortgagedClass} flex flex-col justify-between cursor-pointer select-none overflow-visible">
                     ${bubbleHtml}
                     ${gatewayHtml}
+                    ${crownHtml}
                     ${ownerDotHtml}
                     ${tile.side === 'bottom' ? barHtml + bodyHtml : bodyHtml + barHtml}
                 </div>
@@ -323,9 +329,10 @@ export class BoardRenderer {
             return `
                 <div onclick="window.appInspectTile(${tile.id})" title="${this.escapeHtml(tile.name)}"
                     style="grid-row: ${gridRow}; grid-column: ${gridCol};"
-                    class="board-tile tile-outer-surface relative rounded-md sm:rounded-lg ${innerRingClass} border ${ringClass} ${mortgagedClass} flex flex-row justify-between cursor-pointer select-none overflow-visible">
+                    class="board-tile tile-outer-surface relative rounded-md sm:rounded-lg ${innerRingClass} border ${ringClass} ${monopolyClass} ${mortgagedClass} flex flex-row justify-between cursor-pointer select-none overflow-visible">
                     ${bubbleHtml}
                     ${gatewayHtml}
+                    ${crownHtml}
                     ${ownerDotHtml}
                     ${tile.side === 'left' ? bodyHtml + barHtml : barHtml + bodyHtml}
                 </div>

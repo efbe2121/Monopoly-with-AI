@@ -1,6 +1,12 @@
 import { COLOR_STYLES } from '../../data/board.js';
 import { getDifficultyBadgeStyle } from '../models/Player.js';
-import { renderPlayerAvatarHtml, renderDeedArtworkHtml } from './AssetPlaceholders.js';
+import {
+    renderPlayerAvatarHtml,
+    renderDeedArtworkHtml,
+    inferCardMetadata,
+    renderCardBackSvg,
+    renderCardFrontSvg
+} from './AssetPlaceholders.js';
 
 /**
  * Manages Main Menu, Roll-Off & Celebration screen, Double-Door transitions,
@@ -107,6 +113,60 @@ export class UIManager {
         }
 
         this.renderRoleSelectors();
+        this.renderResumeBanner();
+    }
+
+    /**
+     * #5 Displays or hides the Main Menu Resume banner when a manual localStorage save exists.
+     */
+    renderResumeBanner() {
+        const banner = document.getElementById('resume-saved-banner');
+        if (!banner) return;
+
+        let snap = null;
+        try {
+            const raw = localStorage.getItem('gemini_monopoly_saved_match_v1');
+            if (raw) snap = JSON.parse(raw);
+        } catch {
+            snap = null;
+        }
+
+        if (!snap || snap.version !== 1 || !Array.isArray(snap.players) || snap.players.length === 0) {
+            banner.classList.add('hidden');
+            banner.innerHTML = '';
+            return;
+        }
+
+        const human = snap.players.find(p => p.id === 'human') || snap.players[0];
+        const isWorld = snap.boardMode === 'world';
+        const editionLabel = isWorld ? '🌍 World Edition (86 Tiles)' : '🏛️ Classic Edition (40 Tiles)';
+        const savedDate = snap.savedAt ? new Date(snap.savedAt).toLocaleString([], {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        }) : 'Saved manually';
+
+        banner.className = 'p-3.5 rounded-2xl border border-emerald-400/55 bg-gradient-to-r from-emerald-950/60 via-slate-900/90 to-slate-950/90 flex flex-wrap items-center justify-between gap-3 shadow-lg';
+        banner.innerHTML = `
+            <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold text-emerald-300">💾 Saved Match Ready</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200">${editionLabel}</span>
+                </div>
+                <div class="text-[11px] text-slate-300 font-mono">
+                    Round ${snap.round || 1} • Your Cash: <span class="text-emerald-300 font-bold">$${human?.cash ?? 0}</span> • Saved ${this.boardRenderer.escapeHtml(savedDate)}
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="window.appDeleteSavedMatch()"
+                    class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900/90 border border-rose-500/45 text-xs font-bold text-rose-200 transition"
+                    title="Delete saved match">
+                    🗑️ Delete
+                </button>
+                <button type="button" onclick="window.appResumeSavedMatch()"
+                    class="px-4 py-2 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 border border-emerald-300/50 text-xs font-extrabold text-slate-950 shadow-lg transition">
+                    ▶ Resume Saved Match
+                </button>
+            </div>
+        `;
     }
 
     renderRollOffScreen() {
@@ -291,7 +351,7 @@ export class UIManager {
             const roleTitle = `${p.role}${p.isAI ? ` • Lv.${p.difficultyLevel}` : ''} • Net: $${netWorth}`;
 
             return `
-                <div class="p-1.5 rounded-xl border transition min-w-0 ${cardHighlight}" title="${this.boardRenderer.escapeHtml(roleTitle)}">
+                <div data-player-card-id="${p.id}" class="p-1.5 rounded-xl border transition min-w-0 ${cardHighlight}" title="${this.boardRenderer.escapeHtml(roleTitle)}">
                     <div class="flex items-center gap-1.5">
                         ${renderPlayerAvatarHtml(p, 'w-7 h-7 text-xs shrink-0', isCurrent ? 'ring-amber-300' : '')}
                         <div class="min-w-0 flex-1 leading-tight">
@@ -380,6 +440,7 @@ export class UIManager {
                     }
                             </div>
                         ` : ''}
+                        ${this.renderSetTrackerHtml(tile)}
                     </div>
                 </div>
             `;
@@ -411,6 +472,7 @@ export class UIManager {
                             <span class="text-slate-400">👤 Owner:</span>
                             <span class="font-bold ${owner ? owner.textClass : 'text-slate-300'}">${owner ? `${owner.avatar} ${owner.name}${own.mortgaged ? ' [MORTGAGED]' : ''}` : 'Unowned'}</span>
                         </div>
+                        ${this.renderSetTrackerHtml(tile)}
                     </div>
                 </div>
             `;
@@ -437,6 +499,7 @@ export class UIManager {
                             <span class="text-slate-400">👤 Owner:</span>
                             <span class="font-bold ${owner ? owner.textClass : 'text-slate-300'}">${owner ? `${owner.avatar} ${owner.name}${own.mortgaged ? ' [MORTGAGED]' : ''}` : 'Unowned'}</span>
                         </div>
+                        ${this.renderSetTrackerHtml(tile)}
                     </div>
                 </div>
             `;
@@ -468,6 +531,70 @@ export class UIManager {
                 </div>
             `;
         }
+    }
+
+    renderSetTrackerHtml(tile) {
+        if (!tile) return '';
+        let siblings = [];
+        let title = '';
+
+        if (tile.type === 'property' && tile.color) {
+            siblings = this.state.getGroupTiles(tile.color);
+            const st = COLOR_STYLES[tile.color] || COLOR_STYLES.brown;
+            title = `${tile.flag ? `${tile.flag} ` : ''}${tile.country || st.label}`;
+        } else if (tile.type === 'railroad') {
+            siblings = this.state.getRailroadTileIds().map(id => this.state.getTile(id)).filter(Boolean);
+            title = tile.isAirport ? "✈️ Int'l Airports" : '🚂 Railroads';
+        } else if (tile.type === 'utility') {
+            siblings = this.state.getUtilityTileIds().map(id => this.state.getTile(id)).filter(Boolean);
+            title = '⚡ Utilities';
+        }
+        if (siblings.length === 0) return '';
+
+        const currentOwn = this.state.ownership[tile.id];
+        const refOwner = currentOwn ? this.state.getPlayer(currentOwn.ownerId) : null;
+        const ownedMatchCount = refOwner
+            ? siblings.filter(s => this.state.ownership[s.id]?.ownerId === refOwner.id).length
+            : siblings.filter(s => Boolean(this.state.ownership[s.id])).length;
+        const isFullMonopoly = tile.type === 'property' && refOwner && this.state.hasFullColorSet(refOwner.id, tile.color);
+
+        const pillsHtml = siblings.map(sib => {
+            const sibOwn = this.state.ownership[sib.id];
+            const sibOwner = sibOwn ? this.state.getPlayer(sibOwn.ownerId) : null;
+            const isCurrent = sib.id === tile.id;
+            const houses = sibOwn?.houses || 0;
+            const statusChip = !sibOwner
+                ? '<span class="text-[9px] text-slate-500">Free</span>'
+                : sibOwn.mortgaged
+                    ? `<span class="text-[9px] font-mono text-rose-400 font-bold">${sibOwner.avatar} [M]</span>`
+                    : `<span class="text-[9px] font-mono ${sibOwner.textClass} font-bold">${sibOwner.avatar}${houses > 0 ? (houses === 5 ? ' 🏨' : ` ${houses}H`) : ''}</span>`;
+
+            return `
+                <button type="button" onclick="window.appInspectTile(${sib.id})"
+                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border text-left transition ${
+                        isCurrent
+                            ? 'border-amber-400/80 bg-slate-800/95'
+                            : 'border-slate-800 bg-slate-900/75 hover:border-slate-600'
+                    }">
+                    <span class="text-[10px] font-semibold ${isCurrent ? 'text-amber-200' : 'text-slate-200'} truncate">
+                        ${sib.flag ? `${sib.flag} ` : ''}${this.boardRenderer.escapeHtml(sib.short || sib.name)}
+                    </span>
+                    ${statusChip}
+                </button>
+            `;
+        }).join('');
+
+        return `
+            <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between gap-1 text-[10px]">
+                    <span class="font-extrabold text-slate-300 truncate">${this.boardRenderer.escapeHtml(title)} (${ownedMatchCount}/${siblings.length}${refOwner ? '' : ' owned'})</span>
+                    ${isFullMonopoly ? '<span class="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300 font-black text-[9px]">👑 MONOPOLY</span>' : ''}
+                </div>
+                <div class="grid ${siblings.length >= 6 ? 'grid-cols-2' : 'grid-cols-1'} gap-1 max-h-36 overflow-y-auto pr-0.5">
+                    ${pillsHtml}
+                </div>
+            </div>
+        `;
     }
 
     renderRoleSelectors() {
@@ -811,9 +938,267 @@ export class UIManager {
             </div>
         `).join('');
 
+        const awardsEl = document.getElementById('gameover-awards');
+        if (awardsEl) {
+            const stats = this.state.playerStats || {};
+            const getStat = (pid, key) => stats[pid]?.[key] || 0;
+
+            const rentEntries = Object.entries(this.state.tileRentEarned || {})
+                .map(([tid, total]) => ({ tile: this.state.getTile(Number(tid)), total: Number(total) || 0 }))
+                .filter(item => item.tile && item.total > 0)
+                .sort((a, b) => b.total - a.total);
+            const lethal = rentEntries[0];
+
+            const rentMogul = [...this.state.players].sort((a, b) => getStat(b.id, 'rentCollected') - getStat(a.id, 'rentCollected'))[0];
+            const dividendKing = [...this.state.players].sort((a, b) => getStat(b.id, 'dividendsEarned') - getStat(a.id, 'dividendsEarned'))[0];
+            const jailBird = [...this.state.players].sort((a, b) => getStat(b.id, 'jailVisits') - getStat(a.id, 'jailVisits'))[0];
+
+            const awards = [
+                {
+                    icon: '🏆',
+                    label: 'Champion',
+                    value: `${winner.avatar} ${winner.name} ($${winner.getNetWorth(this.state)})`,
+                    cls: winner.textClass
+                },
+                {
+                    icon: '💀',
+                    label: 'Most Lethal Property',
+                    value: lethal
+                        ? `${lethal.tile.flag ? lethal.tile.flag + ' ' : ''}${lethal.tile.name} ($${lethal.total} rent)`
+                        : 'No rent collected',
+                    cls: 'text-rose-300'
+                },
+                {
+                    icon: '💸',
+                    label: 'Rent Mogul',
+                    value: rentMogul ? `${rentMogul.avatar} ${rentMogul.name} ($${getStat(rentMogul.id, 'rentCollected')})` : '—',
+                    cls: rentMogul?.textClass || 'text-emerald-300'
+                },
+                {
+                    icon: '💰',
+                    label: 'Dividend King',
+                    value: dividendKing ? `${dividendKing.avatar} ${dividendKing.name} ($${getStat(dividendKing.id, 'dividendsEarned')})` : '—',
+                    cls: dividendKing?.textClass || 'text-amber-300'
+                },
+                {
+                    icon: '⛓️',
+                    label: 'Most Time in Jail',
+                    value: jailBird ? `${jailBird.avatar} ${jailBird.name} (${getStat(jailBird.id, 'jailVisits')}×)` : '—',
+                    cls: jailBird?.textClass || 'text-slate-300'
+                }
+            ];
+
+            awardsEl.innerHTML = `
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">🏅 Post-Game Match Awards</div>
+                ${awards.map(a => `
+                    <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-950/75 border border-slate-800/80 text-[11px]">
+                        <span class="text-slate-300 font-semibold">${a.icon} ${a.label}</span>
+                        <span class="font-bold font-mono ${a.cls}">${this.boardRenderer.escapeHtml(a.value)}</span>
+                    </div>
+                `).join('')}
+            `;
+        }
+
         const modal = document.getElementById('gameover-modal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+    }
+
+    /**
+     * #7 Opens the Quick Portfolio modal with live SVG Net Worth Graph, Most Lethal Properties, and Player Financial Table.
+     */
+    openPortfolioModal() {
+        this.renderPortfolioModalBody();
+        const modal = document.getElementById('portfolio-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    closePortfolioModal() {
+        const modal = document.getElementById('portfolio-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    renderPortfolioModalBody() {
+        const body = document.getElementById('portfolio-modal-body');
+        const sub = document.getElementById('portfolio-subtitle');
+        if (!body) return;
+
+        if (sub) {
+            sub.textContent = `${this.state.boardConfig?.name || 'Monopoly'} • Round ${this.state.round} Live Analytics`;
+        }
+
+        const seriesColors = {
+            human: '#22d3ee',
+            marcus: '#fbbf24',
+            evelyn: '#34d399',
+            leo: '#fb7185'
+        };
+
+        // Build clean round-by-round point list including live current round state
+        const rawSnaps = Array.isArray(this.state.netWorthSnapshots) ? [...this.state.netWorthSnapshots] : [];
+        const liveValues = {};
+        for (const p of this.state.players) {
+            liveValues[p.id] = p.bankrupt ? 0 : p.getNetWorth(this.state);
+        }
+        if (rawSnaps.length === 0) {
+            rawSnaps.push({ round: this.state.round, values: liveValues });
+        } else {
+            const last = rawSnaps[rawSnaps.length - 1];
+            if (last.round === this.state.round) {
+                rawSnaps[rawSnaps.length - 1] = { round: this.state.round, values: liveValues };
+            } else {
+                rawSnaps.push({ round: this.state.round, values: liveValues });
+            }
+        }
+
+        const points = rawSnaps.length === 1
+            ? [rawSnaps[0], { round: rawSnaps[0].round, values: liveValues }]
+            : rawSnaps;
+
+        let maxVal = 500;
+        for (const pt of points) {
+            for (const p of this.state.players) {
+                const v = Number(pt.values?.[p.id]) || 0;
+                if (v > maxVal) maxVal = v;
+            }
+        }
+        const yMax = Math.ceil(maxVal / 500) * 500;
+        const W = 600;
+        const H = 190;
+        const padL = 52;
+        const padR = 16;
+        const padT = 16;
+        const padB = 28;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const xForIdx = (idx) => points.length <= 1 ? padL + plotW / 2 : padL + (idx / (points.length - 1)) * plotW;
+        const yForVal = (val) => padT + plotH - (Math.max(0, val) / yMax) * plotH;
+
+        const gridLines = [0, 0.25, 0.5, 0.75, 1].map(frac => {
+            const val = Math.round(yMax * frac);
+            const y = yForVal(val).toFixed(1);
+            return `
+                <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="3 3"/>
+                <text x="${padL - 8}" y="${Number(y) + 3}" text-anchor="end" font-size="9" font-family="monospace" fill="#94a3b8">$${val}</text>
+            `;
+        }).join('');
+
+        const roundStep = Math.max(1, Math.ceil(points.length / 8));
+        const xLabels = points.map((pt, idx) => {
+            if (idx !== 0 && idx !== points.length - 1 && idx % roundStep !== 0) return '';
+            const x = xForIdx(idx).toFixed(1);
+            return `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="9" font-family="monospace" fill="#94a3b8">R${pt.round}</text>`;
+        }).join('');
+
+        const polylines = this.state.players.map(p => {
+            const color = seriesColors[p.id] || '#e2e8f0';
+            const coords = points.map((pt, idx) => `${xForIdx(idx).toFixed(1)},${yForVal(pt.values?.[p.id] || 0).toFixed(1)}`);
+            const lastPt = points[points.length - 1];
+            const lx = xForIdx(points.length - 1).toFixed(1);
+            const ly = yForVal(lastPt.values?.[p.id] || 0).toFixed(1);
+            return `
+                <polyline fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${coords.join(' ')}" />
+                <circle cx="${lx}" cy="${ly}" r="3.8" fill="${color}" stroke="#020617" stroke-width="1.5" />
+            `;
+        }).join('');
+
+        const legendHtml = this.state.players.map(p => `
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold ${p.textClass}">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${seriesColors[p.id] || '#e2e8f0'}"></span>
+                ${p.avatar} ${this.boardRenderer.escapeHtml(p.name)}
+            </span>
+        `).join('');
+
+        const stats = this.state.playerStats || {};
+        const lethalTiles = Object.entries(this.state.tileRentEarned || {})
+            .map(([tid, total]) => ({ tile: this.state.getTile(Number(tid)), total: Number(total) || 0 }))
+            .filter(item => item.tile && item.total > 0)
+            .sort((a, b) => b.total - a.total)
+            .slice(0, 5);
+
+        const lethalHtml = lethalTiles.length > 0
+            ? lethalTiles.map((item, idx) => {
+                const own = this.state.ownership[item.tile.id];
+                const owner = own ? this.state.getPlayer(own.ownerId) : null;
+                const st = COLOR_STYLES[item.tile.color] || COLOR_STYLES.railroad;
+                return `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-[11px] font-mono text-slate-500">#${idx + 1}</span>
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${st.bg}"></span>
+                            <span class="font-bold text-slate-100 truncate">${item.tile.flag ? item.tile.flag + ' ' : ''}${this.boardRenderer.escapeHtml(item.tile.name)}</span>
+                            ${owner ? `<span class="text-[10px] ${owner.textClass}">(${owner.avatar} ${this.boardRenderer.escapeHtml(owner.name)})</span>` : ''}
+                        </div>
+                        <span class="font-mono font-extrabold text-rose-300">$${item.total}</span>
+                    </div>
+                `;
+            }).join('')
+            : '<p class="text-[11px] text-slate-500 italic px-1">No rent has been paid on any property yet.</p>';
+
+        const rowsHtml = [...this.state.players]
+            .sort((a, b) => b.getNetWorth(this.state) - a.getNetWorth(this.state))
+            .map(p => {
+                const nw = p.bankrupt ? 0 : p.getNetWorth(this.state);
+                const assets = Math.max(0, nw - Math.max(0, p.cash));
+                const ps = stats[p.id] || {};
+                return `
+                    <tr class="border-t border-slate-800/80">
+                        <td class="py-2 pr-2 font-bold ${p.textClass}">${p.avatar} ${this.boardRenderer.escapeHtml(p.name)}${p.bankrupt ? ' <span class="text-[9px] text-rose-400">[OUT]</span>' : ''}</td>
+                        <td class="py-2 px-2 text-right font-mono text-white">$${p.cash}</td>
+                        <td class="py-2 px-2 text-right font-mono text-slate-300">$${assets}</td>
+                        <td class="py-2 px-2 text-right font-mono font-bold text-amber-300">$${nw}</td>
+                        <td class="py-2 px-2 text-right font-mono text-emerald-300">+$${ps.rentCollected || 0}</td>
+                        <td class="py-2 px-2 text-right font-mono text-rose-300">-$${ps.rentPaid || 0}</td>
+                        <td class="py-2 px-2 text-right font-mono text-sky-300">+$${ps.dividendsEarned || 0}</td>
+                        <td class="py-2 pl-2 text-right font-mono text-slate-400">${ps.jailVisits || 0}×</td>
+                    </tr>
+                `;
+            }).join('');
+
+        body.innerHTML = `
+            <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">📈 Net Worth Trajectory</span>
+                    <div class="flex flex-wrap items-center gap-3">${legendHtml}</div>
+                </div>
+                <svg viewBox="0 0 ${W} ${H}" class="w-full h-44 overflow-visible" xmlns="http://www.w3.org/2000/svg">
+                    ${gridLines}
+                    ${xLabels}
+                    ${polylines}
+                </svg>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-1 gap-3">
+                <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">💀 Most Lethal Properties (Rent Extracted)</div>
+                    <div class="space-y-1.5">${lethalHtml}</div>
+                </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800 overflow-x-auto">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">💼 Player Financial Ledger</div>
+                <table class="w-full text-[11px]">
+                    <thead class="text-[10px] uppercase text-slate-400">
+                        <tr>
+                            <th class="text-left pb-1.5">Player</th>
+                            <th class="text-right pb-1.5 px-2">Cash</th>
+                            <th class="text-right pb-1.5 px-2">Deeds/Bldg</th>
+                            <th class="text-right pb-1.5 px-2">Net Worth</th>
+                            <th class="text-right pb-1.5 px-2">Rent In</th>
+                            <th class="text-right pb-1.5 px-2">Rent Out</th>
+                            <th class="text-right pb-1.5 px-2">Dividends</th>
+                            <th class="text-right pb-1.5 pl-2">Jail</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>
+        `;
     }
 
     showToast(msg) {
@@ -823,5 +1208,172 @@ export class UIManager {
         toast.classList.remove('hidden');
         clearTimeout(window._toastTimer);
         window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    /**
+     * #3 Player-card anchored floating cash badge (+$400 GO, -$350 Rent, etc.) in a fixed viewport overlay.
+     */
+    spawnCashPopup(playerId, delta, label = '') {
+        const amt = Math.round(Number(delta) || 0);
+        if (!playerId || amt === 0) return;
+        const layer = document.getElementById('floating-cash-layer');
+        const cardEl = document.querySelector(`#players-roster [data-player-card-id="${playerId}"]`);
+        if (!layer || !cardEl) return;
+
+        const rect = cardEl.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        window._cashPopupSeq = window._cashPopupSeq || {};
+        const seq = (window._cashPopupSeq[playerId] || 0) % 4;
+        window._cashPopupSeq[playerId] = seq + 1;
+
+        const isPositive = amt > 0;
+        const absText = `${isPositive ? '+' : '-'}$${Math.abs(amt)}`;
+        const badge = document.createElement('div');
+        badge.className = `cash-float-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-mono font-black shadow-xl backdrop-blur-sm ${
+            isPositive
+                ? 'bg-emerald-950/95 border-emerald-400/80 text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.45)]'
+                : 'bg-rose-950/95 border-rose-400/80 text-rose-300 shadow-[0_0_14px_rgba(244,63,94,0.45)]'
+        }`;
+
+        const xOffset = (seq - 1.5) * 10;
+        const yOffset = seq * 12;
+        badge.style.left = `${Math.round(rect.left + rect.width * 0.54 + xOffset)}px`;
+        badge.style.top = `${Math.round(rect.top + 6 + yOffset)}px`;
+
+        const tagHtml = label
+            ? `<span class="text-[9px] font-sans font-bold uppercase tracking-wider px-1.5 py-0.2 rounded ${isPositive ? 'bg-emerald-500/25 text-emerald-200' : 'bg-rose-500/25 text-rose-200'}">${this.boardRenderer.escapeHtml(label)}</span>`
+            : '';
+        badge.innerHTML = `<span>${absText}</span>${tagHtml}`;
+
+        layer.appendChild(badge);
+        setTimeout(() => badge.remove(), 1500);
+    }
+
+    /**
+     * #1 "Go To Jail" Stage Spotlight, Police Strobe & Iron Bars Cutscene (~2.5s auto-dismiss, click anywhere to skip).
+     */
+    showJailCutscene(player, reason = 'Sent directly to Jail!', stampText = 'GO TO JAIL') {
+        const overlay = document.getElementById('jail-cutscene-overlay');
+        const stage = document.getElementById('jail-cutscene-stage');
+        if (!overlay || !stage || !player) return Promise.resolve();
+
+        const barsHtml = Array.from({ length: 6 }, () => '<span class="jail-iron-bar"></span>').join('');
+        stage.innerHTML = `
+            <div class="jail-stage-shake flex flex-col items-center">
+                <div class="relative mb-5">
+                    <div class="w-32 h-32 rounded-2xl bg-slate-900/90 border border-slate-500/70 flex items-center justify-center shadow-[0_0_55px_rgba(254,249,195,0.28)]">
+                        ${renderPlayerAvatarHtml(player, 'w-24 h-24 text-5xl', 'ring-4 ring-white/85')}
+                    </div>
+                    <div class="jail-bars-cage">${barsHtml}</div>
+                </div>
+                <div class="jail-stamp-badge px-5 py-1.5 rounded-xl border-4 border-rose-500 bg-rose-950/90 text-rose-200 font-black tracking-widest text-lg sm:text-xl uppercase shadow-[0_0_25px_rgba(244,63,94,0.65)]">
+                    🚨 ${this.boardRenderer.escapeHtml(stampText)}
+                </div>
+                <div class="mt-3 text-base font-extrabold ${player.textClass}">${this.boardRenderer.escapeHtml(player.name)}</div>
+                <p class="mt-1 text-xs sm:text-sm text-slate-200 max-w-sm leading-snug">${this.boardRenderer.escapeHtml(reason)}</p>
+                <div class="mt-4 text-[10px] uppercase tracking-widest text-slate-400/90">Click anywhere to skip</div>
+            </div>
+        `;
+
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+
+        return new Promise(resolve => {
+            let done = false;
+            const cleanup = () => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                overlay.removeEventListener('click', cleanup);
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                resolve();
+            };
+            const timer = setTimeout(cleanup, 2500);
+            overlay.addEventListener('click', cleanup);
+        });
+    }
+
+    /**
+     * #2 Centered 3D Card-Flip Reveal with custom SVG deck back & vector front emblem (~2.4s auto-dismiss, click anywhere to skip).
+     */
+    showCardReveal(player, deckType, deckMode, card) {
+        const overlay = document.getElementById('card-flip-overlay');
+        const container = document.getElementById('card-flip-container');
+        if (!overlay || !container || !card) return Promise.resolve();
+
+        const isWorld = deckMode === 'world';
+        const isChest = deckType === 'chest';
+        const deckLabel = isWorld
+            ? (isChest ? 'World Chest' : 'World Chance')
+            : (isChest ? 'Community Chest' : 'Chance');
+
+        const meta = inferCardMetadata(card, deckType, deckMode);
+        const catStyle = meta.category === 'Tax'
+            ? 'bg-rose-500/20 text-rose-300 border-rose-400/50'
+            : meta.category === 'Movement'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-400/50'
+                : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+        const frameBorder = meta.category === 'Tax'
+            ? 'border-rose-400/65'
+            : meta.category === 'Movement'
+                ? 'border-sky-400/65'
+                : 'border-amber-400/75';
+
+        container.innerHTML = `
+            <div class="mb-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900/95 border border-slate-700/80 shadow-lg">
+                ${renderPlayerAvatarHtml(player, 'w-6 h-6 text-xs')}
+                <span class="text-xs font-extrabold ${player.textClass}">${this.boardRenderer.escapeHtml(player.name)}</span>
+                <span class="text-[11px] text-slate-300">drew ${this.boardRenderer.escapeHtml(deckLabel)}</span>
+            </div>
+            <div class="card-flip-scene">
+                <div id="active-card-flip-inner" class="card-flip-inner">
+                    <div class="card-face card-face-back shadow-2xl border-2 border-amber-300/60 bg-slate-950">
+                        ${renderCardBackSvg(deckType, deckMode)}
+                    </div>
+                    <div class="card-face card-face-front shadow-2xl border-2 ${frameBorder} bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 p-5 flex flex-col justify-between text-center">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700 text-amber-200">${this.boardRenderer.escapeHtml(deckLabel)}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${catStyle}">${this.boardRenderer.escapeHtml(meta.category)}</span>
+                        </div>
+                        <div class="my-2 flex items-center justify-center">
+                            ${renderCardFrontSvg(meta.motif)}
+                        </div>
+                        <div class="space-y-2">
+                            <h3 class="text-base font-black text-white leading-tight">${this.boardRenderer.escapeHtml(meta.title)}</h3>
+                            <p class="text-xs text-slate-200 leading-relaxed px-1">${this.boardRenderer.escapeHtml(card.text)}</p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-800/80 text-[10px] uppercase tracking-widest text-slate-400">
+                            Click anywhere to continue
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+
+        const flipTimer = setTimeout(() => {
+            const inner = document.getElementById('active-card-flip-inner');
+            if (inner) inner.classList.add('is-flipped');
+        }, 160);
+
+        return new Promise(resolve => {
+            let done = false;
+            const cleanup = () => {
+                if (done) return;
+                done = true;
+                clearTimeout(flipTimer);
+                clearTimeout(autoTimer);
+                overlay.removeEventListener('click', cleanup);
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                resolve();
+            };
+            const autoTimer = setTimeout(cleanup, 2400);
+            overlay.addEventListener('click', cleanup);
+        });
     }
 }

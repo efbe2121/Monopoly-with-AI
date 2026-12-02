@@ -47,7 +47,12 @@ export class BuildEngine {
             own.houses = (own.houses || 0) + 1;
         }
 
-        this.sound.playCoin();
+        if (check.isHotelUpgrade) {
+            this.sound.playBuildHotel?.();
+        } else {
+            this.sound.playBuildHouse?.();
+        }
+        this.ui.spawnCashPopup?.(player.id, -tile.houseCost, check.isHotelUpgrade ? 'Hotel' : 'Build');
         const label = this.formatBuildingLabel(own.houses);
         this.ui.addFeedMessage(player.name, player.textClass, '🏠', `Built ${label} on ${tile.name} for $${tile.houseCost}.`);
         return { ok: true, level: own.houses };
@@ -70,6 +75,7 @@ export class BuildEngine {
                 own.houses = 4;
                 player.cash += refundPerLevel;
                 this.sound.playCoin();
+                this.ui.spawnCashPopup?.(player.id, refundPerLevel, 'Sell');
                 this.ui.addFeedMessage(player.name, player.textClass, '💰', `Sold Hotel on ${tile.name} (downgraded to 4 houses) for $${refundPerLevel}.`);
                 return { ok: true, refund: refundPerLevel };
             } else {
@@ -80,6 +86,7 @@ export class BuildEngine {
                 own.houses = 0;
                 player.cash += totalRefund;
                 this.sound.playCoin();
+                this.ui.spawnCashPopup?.(player.id, totalRefund, 'Sell');
                 this.ui.addFeedMessage(player.name, player.textClass, '💰', `Bank house shortage: liquidated Hotel & houses on ${tile.name} for $${totalRefund}.`);
                 return { ok: true, refund: totalRefund };
             }
@@ -88,6 +95,7 @@ export class BuildEngine {
             this.state.bankHousesAvailable += 1;
             player.cash += refundPerLevel;
             this.sound.playCoin();
+            this.ui.spawnCashPopup?.(player.id, refundPerLevel, 'Sell');
             this.ui.addFeedMessage(player.name, player.textClass, '💰', `Sold 1 house on ${tile.name} for $${refundPerLevel}.`);
             return { ok: true, refund: refundPerLevel };
         }
@@ -112,6 +120,7 @@ export class BuildEngine {
         this.state.ownership[tileId].mortgaged = true;
         player.cash += tile.mortgage;
         this.sound.playCoin();
+        this.ui.spawnCashPopup?.(player.id, tile.mortgage, 'Mortgage');
         this.ui.addFeedMessage(player.name, player.textClass, '🏦', `Mortgaged ${tile.name} for $${tile.mortgage}.`);
         return { ok: true, amount: tile.mortgage };
     }
@@ -134,7 +143,8 @@ export class BuildEngine {
         const tile = this.state.getTile(tileId);
         player.cash -= check.cost;
         this.state.ownership[tileId].mortgaged = false;
-        this.sound.playCoin();
+        this.sound.playRentOrTaxPaid?.() || this.sound.playCoin();
+        this.ui.spawnCashPopup?.(player.id, -check.cost, 'Unmort');
         this.ui.addFeedMessage(player.name, player.textClass, '🔓', `Unmortgaged ${tile.name} for $${check.cost} (incl. 10% interest).`);
         return { ok: true, cost: check.cost };
     }

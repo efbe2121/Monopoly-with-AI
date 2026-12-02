@@ -196,3 +196,193 @@ function buildDeedPlaceholderSvg(tile, houses, accentHex) {
                                         : '🚓';
     return `<div class="text-3xl drop-shadow-lg">${icon}</div>`;
 }
+
+
+/**
+ * Normalizes Classic & World Chance/Chest cards into a uniform display descriptor:
+ * { title, category ('Profit'|'Movement'|'Tax'), motif }
+ */
+export function inferCardMetadata(card, deckType = 'chance', deckMode = 'classic') {
+    const action = card?.action || 'cash';
+    const rawCat = card?.category;
+    let category = rawCat;
+    if (!category) {
+        if (action === 'tax' || action === 'property_tax' || action === 'repairs' || action === 'pay_all_players' || action === 'jail') {
+            category = 'Tax';
+        } else if (action === 'goto' || action === 'move_relative' || action === 'nearest_railroad' || action === 'nearest_utility') {
+            category = 'Movement';
+        } else {
+            category = 'Profit';
+        }
+    }
+
+    let title = card?.title;
+    if (!title) {
+        const titleByAction = {
+            cash: deckType === 'chest' ? 'Community Windfall' : 'Bank Dividend',
+            tax: 'Fine & Assessment',
+            airport_bonus: 'Airport Hub Royalties',
+            passive_dividend: 'Property Dividend',
+            property_tax: 'Real Estate Tax',
+            jail_free: deckMode === 'world' ? 'Diplomatic Immunity' : 'Get Out of Jail Free',
+            jail: deckMode === 'world' ? 'Interpol Arrest Warrant' : 'Go Directly to Jail',
+            repairs: 'Building Repairs',
+            pay_all_players: 'Table Payout',
+            collect_all_players: 'Table Collection',
+            move_relative: 'Express Detour',
+            goto: 'Direct Travel',
+            nearest_railroad: deckMode === 'world' ? 'Express Flight' : 'Railroad Express',
+            nearest_utility: deckMode === 'world' ? 'Global Utility Surge' : 'Utility Service Call'
+        };
+        title = titleByAction[action] || (deckType === 'chest' ? 'Community Chest' : 'Chance Card');
+    }
+
+    let motif = 'profit';
+    if (action === 'jail') motif = 'jail';
+    else if (action === 'jail_free') motif = 'jail_free';
+    else if (action === 'airport_bonus' || action === 'nearest_railroad') motif = 'airport';
+    else if (action === 'nearest_utility') motif = 'utility';
+    else if (action === 'goto' || action === 'move_relative') motif = 'flight';
+    else if (action === 'tax' || action === 'property_tax' || action === 'repairs' || action === 'pay_all_players') motif = 'tax';
+    else motif = 'profit';
+
+    return { title, category, motif };
+}
+
+/**
+ * Built-in SVG artwork for the 4 distinct Chance / Community Chest card backs.
+ */
+export function renderCardBackSvg(deckType = 'chance', deckMode = 'classic') {
+    const isWorld = deckMode === 'world';
+    const isChest = deckType === 'chest';
+
+    const themes = {
+        classic_chance: {
+            bg1: '#7c2d12', bg2: '#ea580c', accent: '#fde047', border: '#fbbf24',
+            title: 'CHANCE', sub: 'CLASSIC EDITION', symbol: '?'
+        },
+        classic_chest: {
+            bg1: '#0c4a6e', bg2: '#0284c7', accent: '#fde68a', border: '#38bdf8',
+            title: 'COMMUNITY CHEST', sub: 'CLASSIC EDITION', symbol: 'chest'
+        },
+        world_chance: {
+            bg1: '#3b0764', bg2: '#be123c', accent: '#fda4af', border: '#fb7185',
+            title: 'WORLD CHANCE', sub: 'GLOBAL TRANSIT', symbol: 'compass'
+        },
+        world_chest: {
+            bg1: '#064e3b', bg2: '#047857', accent: '#6ee7b7', border: '#34d399',
+            title: 'WORLD CHEST', sub: 'SOVEREIGN VAULT', symbol: 'globe_vault'
+        }
+    };
+
+    const key = `${isWorld ? 'world' : 'classic'}_${isChest ? 'chest' : 'chance'}`;
+    const t = themes[key];
+
+    let centerGlyph = '';
+    if (t.symbol === '?') {
+        centerGlyph = `
+            <circle cx="150" cy="182" r="56" fill="rgba(15,23,42,0.35)" stroke="${t.accent}" stroke-width="3" stroke-dasharray="7 5"/>
+            <text x="150" y="210" text-anchor="middle" font-size="88" font-weight="900" font-family="Georgia, serif" fill="${t.accent}">?</text>
+        `;
+    } else if (t.symbol === 'chest') {
+        centerGlyph = `
+            <circle cx="150" cy="182" r="58" fill="rgba(15,23,42,0.35)" stroke="${t.accent}" stroke-width="2.5"/>
+            <rect x="108" y="164" width="84" height="52" rx="8" fill="#92400e" stroke="${t.accent}" stroke-width="3"/>
+            <path d="M106 172 C106 146, 194 146, 194 172 Z" fill="#b45309" stroke="${t.accent}" stroke-width="3"/>
+            <rect x="142" y="166" width="16" height="22" rx="4" fill="${t.accent}"/>
+            <circle cx="150" cy="177" r="3.5" fill="#0f172a"/>
+        `;
+    } else if (t.symbol === 'compass') {
+        centerGlyph = `
+            <circle cx="150" cy="182" r="60" fill="rgba(15,23,42,0.42)" stroke="${t.accent}" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <polygon points="150,124 164,170 210,182 164,194 150,240 136,194 90,182 136,170" fill="${t.accent}" opacity="0.9"/>
+            <circle cx="150" cy="182" r="14" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
+        `;
+    } else {
+        centerGlyph = `
+            <circle cx="150" cy="182" r="58" fill="rgba(15,23,42,0.42)" stroke="${t.accent}" stroke-width="2.5"/>
+            <circle cx="150" cy="182" r="36" fill="none" stroke="${t.accent}" stroke-width="2.5"/>
+            <ellipse cx="150" cy="182" rx="17" ry="36" fill="none" stroke="${t.accent}" stroke-width="2"/>
+            <line x1="114" y1="182" x2="186" y2="182" stroke="${t.accent}" stroke-width="2"/>
+            <path d="M120 165 H180 M120 199 H180" stroke="${t.accent}" stroke-width="1.5" opacity="0.8"/>
+        `;
+    }
+
+    return `
+        <svg viewBox="0 0 300 400" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="cb_${key}" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="${t.bg1}"/>
+                    <stop offset="100%" stop-color="${t.bg2}"/>
+                </linearGradient>
+                <pattern id="pat_${key}" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <circle cx="12" cy="12" r="1.4" fill="rgba(255,255,255,0.14)"/>
+                </pattern>
+            </defs>
+            <rect width="300" height="400" rx="20" fill="url(#cb_${key})"/>
+            <rect width="300" height="400" rx="20" fill="url(#pat_${key})"/>
+            <rect x="14" y="14" width="272" height="372" rx="14" fill="none" stroke="${t.border}" stroke-width="2.5" opacity="0.85"/>
+            <rect x="22" y="22" width="256" height="356" rx="10" fill="none" stroke="${t.accent}" stroke-width="1" stroke-dasharray="4 4" opacity="0.55"/>
+            ${centerGlyph}
+            <text x="150" y="294" text-anchor="middle" font-size="21" font-weight="900" letter-spacing="2" font-family="system-ui, sans-serif" fill="#ffffff">${t.title}</text>
+            <text x="150" y="318" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="3" font-family="system-ui, sans-serif" fill="${t.accent}">${t.sub}</text>
+        </svg>
+    `;
+}
+
+/**
+ * Custom built-in vector emblems for the revealed front face of Chance/Chest cards.
+ */
+export function renderCardFrontSvg(motif = 'profit') {
+    const emblems = {
+        profit: `
+            <circle cx="70" cy="48" r="38" fill="rgba(16,185,129,0.14)" stroke="#34d399" stroke-width="1.5"/>
+            <ellipse cx="55" cy="58" rx="18" ry="7" fill="#d97706" stroke="#fde68a" stroke-width="1.5"/>
+            <ellipse cx="55" cy="50" rx="18" ry="7" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5"/>
+            <ellipse cx="55" cy="42" rx="18" ry="7" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+            <path d="M74 60 L88 34 L100 44 M88 34 L88 64" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="98" cy="24" r="3" fill="#fde047"/>
+        `,
+        flight: `
+            <circle cx="70" cy="48" r="38" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.5"/>
+            <path d="M36 62 C55 24, 85 24, 104 62" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="4 4"/>
+            <path d="M54 52 L88 36 L72 60 L66 50 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="40" cy="60" r="4" fill="#fbbf24"/>
+            <circle cx="100" cy="60" r="4" fill="#34d399"/>
+        `,
+        airport: `
+            <circle cx="70" cy="48" r="38" fill="rgba(14,165,233,0.15)" stroke="#38bdf8" stroke-width="1.5"/>
+            <rect x="42" y="64" width="56" height="6" rx="3" fill="#64748b"/>
+            <path d="M70 22 L75 42 L98 48 L98 54 L75 50 L73 60 L82 64 L82 68 L70 65 L58 68 L58 64 L67 60 L65 50 L42 54 L42 48 L65 42 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+        `,
+        utility: `
+            <circle cx="70" cy="48" r="38" fill="rgba(20,184,166,0.15)" stroke="#2dd4bf" stroke-width="1.5"/>
+            <circle cx="70" cy="48" r="24" fill="none" stroke="#5eead4" stroke-width="1.5" stroke-dasharray="5 3"/>
+            <polygon points="73,24 54,51 68,51 64,72 87,44 72,44" fill="#fde047" stroke="#0f766e" stroke-width="1.5" stroke-linejoin="round"/>
+        `,
+        tax: `
+            <circle cx="70" cy="48" r="38" fill="rgba(244,63,94,0.14)" stroke="#fb7185" stroke-width="1.5"/>
+            <rect x="46" y="26" width="48" height="44" rx="6" fill="#1e293b" stroke="#fb7185" stroke-width="2"/>
+            <line x1="54" y1="38" x2="86" y2="38" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="54" y1="48" x2="78" y2="48" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="70" y="65" text-anchor="middle" font-size="14" font-weight="900" fill="#fb7185">-$$$</text>
+        `,
+        jail_free: `
+            <circle cx="70" cy="48" r="38" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" stroke-width="1.5"/>
+            <rect x="44" y="28" width="52" height="38" rx="6" fill="#1e3a8a" stroke="#fbbf24" stroke-width="2"/>
+            <circle cx="70" cy="45" r="9" fill="none" stroke="#fde047" stroke-width="2"/>
+            <path d="M56 58 H84" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>
+        `,
+        jail: `
+            <circle cx="70" cy="48" r="38" fill="rgba(239,68,68,0.16)" stroke="#ef4444" stroke-width="1.5"/>
+            <rect x="44" y="25" width="52" height="46" rx="6" fill="#0f172a" stroke="#f87171" stroke-width="2"/>
+            <line x1="56" y1="26" x2="56" y2="70" stroke="#cbd5e1" stroke-width="3.5"/>
+            <line x1="70" y1="26" x2="70" y2="70" stroke="#cbd5e1" stroke-width="3.5"/>
+            <line x1="84" y1="26" x2="84" y2="70" stroke="#cbd5e1" stroke-width="3.5"/>
+            <circle cx="62" cy="48" r="6" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+            <circle cx="78" cy="48" r="6" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+        `
+    };
+    const inner = emblems[motif] || emblems.profit;
+    return `<svg viewBox="0 0 140 96" class="w-32 h-22 mx-auto drop-shadow-lg" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+}

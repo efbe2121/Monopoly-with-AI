@@ -57,6 +57,9 @@ export class GameState {
 
         this.boardTalkHistory = this._buildInitialBoardTalk(mode);
         this.masterLogs = [];
+        this.netWorthSnapshots = [];
+        this.tileRentEarned = {};
+        this.playerStats = {};
     }
 
     _buildInitialBoardTalk(mode) {
@@ -156,6 +159,8 @@ export class GameState {
     lockAndStartGame() {
         this.settingsLocked = true;
         this.turnPhase = 'TURN_ORDER_ROLL';
+        this.ensureTelemetryInitialized();
+        this.recordRoundTelemetry();
         const aiSummary = this.getActiveAis()
             .map(a => `${a.name}: ${a.role} (Lv.${a.difficultyLevel})`)
             .join(' | ');
@@ -385,5 +390,215 @@ export class GameState {
             return { ok: true, fullHotelLiquidationNeeded: true };
         }
         return { ok: true, fullHotelLiquidationNeeded: false };
+    }
+
+    /**
+     * #7 Ensures portfolio telemetry structures exist for every player.
+     */
+    ensureTelemetryInitialized() {
+        if (!Array.isArray(this.netWorthSnapshots)) this.netWorthSnapshots = [];
+        if (!this.tileRentEarned || typeof this.tileRentEarned !== 'object') this.tileRentEarned = {};
+        if (!this.playerStats || typeof this.playerStats !== 'object') this.playerStats = {};
+        for (const p of this.players) {
+            if (!this.playerStats[p.id]) {
+                this.playerStats[p.id] = {
+                    rentCollected: 0,
+                    rentPaid: 0,
+                    dividendsEarned: 0,
+                    jailVisits: 0
+                };
+            }
+        }
+    }
+
+    recordRoundTelemetry() {
+        this.ensureTelemetryInitialized();
+        const values = {};
+        for (const p of this.players) {
+            values[p.id] = p.bankrupt ? 0 : p.getNetWorth(this);
+        }
+        const existingIdx = this.netWorthSnapshots.findIndex(s => s.round === this.round);
+        if (existingIdx >= 0) {
+            this.netWorthSnapshots[existingIdx] = { round: this.round, values };
+        } else {
+            this.netWorthSnapshots.push({ round: this.round, values });
+        }
+    }
+
+    recordRentPayment(payerId, ownerId, tileId, amount) {
+        const amt = Math.max(0, Number(amount) || 0);
+        if (amt <= 0) return;
+        this.ensureTelemetryInitialized();
+        if (tileId !== null && tileId !== undefined) {
+            this.tileRentEarned[tileId] = (this.tileRentEarned[tileId] || 0) + amt;
+        }
+        if (payerId && this.playerStats[payerId]) {
+            this.playerStats[payerId].rentPaid += amt;
+        }
+        if (ownerId && this.playerStats[ownerId]) {
+            this.playerStats[ownerId].rentCollected += amt;
+        }
+    }
+
+    recordDividendEarned(playerId, amount) {
+        const amt = Math.max(0, Number(amount) || 0);
+        if (amt <= 0 || !playerId) return;
+        this.ensureTelemetryInitialized();
+        if (this.playerStats[playerId]) {
+            this.playerStats[playerId].dividendsEarned += amt;
+        }
+    }
+
+    recordJailVisit(playerId) {
+        if (!playerId) return;
+        this.ensureTelemetryInitialized();
+        if (this.playerStats[playerId]) {
+            this.playerStats[playerId].jailVisits += 1;
+        }
+    }
+
+    /**
+     * #5 Creates a JSON-serializable snapshot of the complete match state (manual save only).
+     */
+    serializeMatch(selectedTileId = null) {
+        this.ensureTelemetryInitialized();
+        this.recordRoundTelemetry();
+        return {
+            version: 1,
+            savedAt: Date.now(),
+            boardMode: this.boardMode,
+            settings: { ...this.settings },
+            round: this.round,
+            currentPlayerIndex: this.currentPlayerIndex,
+            turnPhase: this.turnPhase,
+            dice: [...this.dice],
+            doublesCount: this.doublesCount,
+            extraRollPending: Boolean(this.extraRollPending),
+            bankHousesAvailable: this.bankHousesAvailable,
+            bankHotelsAvailable: this.bankHotelsAvailable,
+            freeParkingPot: this.freeParkingPot,
+            pendingNextTurn: this.pendingNextTurn ? { ...this.pendingNextTurn } : null,
+            selectedTileId,
+            ownership: JSON.parse(JSON.stringify(this.ownership)),
+            feed: JSON.parse(JSON.stringify(this.feed)),
+            boardTalkHistory: JSON.parse(JSON.stringify(this.boardTalkHistory)),
+            masterLogs: JSON.parse(JSON.stringify(this.masterLogs)),
+            netWorthSnapshots: JSON.parse(JSON.stringify(this.netWorthSnapshots)),
+            tileRentEarned: JSON.parse(JSON.stringify(this.tileRentEarned)),
+            playerStats: JSON.parse(JSON.stringify(this.playerStats)),
+            players: this.players.map(p => ({
+                id: p.id,
+                name: p.name,
+                avatar: p.avatar,
+                isAI: Boolean(p.isAI),
+                colorHex: p.colorHex,
+                colorClass: p.colorClass,
+                textClass: p.textClass,
+                borderClass: p.borderClass,
+                badgeBg: p.badgeBg,
+                pos: p.pos,
+                cash: p.cash,
+                inJail: Boolean(p.inJail),
+                jailTurns: p.jailTurns || 0,
+                getOutOfJailCards: p.getOutOfJailCards || 0,
+                bankrupt: Boolean(p.bankrupt),
+                passiveTurnCount: p.passiveTurnCount || 0,
+                role: p.role,
+                difficulty: p.difficulty,
+                difficultyLevel: p.difficultyLevel,
+                personaPrompt: p.personaPrompt,
+                reserveFloor: p.reserveFloor,
+                colorBias: p.colorBias,
+                simParams: p.simParams ? { ...p.simParams } : null,
+                turnsTaken: p.turnsTaken || 0,
+                netWorthHistory: Array.isArray(p.netWorthHistory) ? [...p.netWorthHistory] : [],
+                grudgeLedger: p.grudgeLedger ? { ...p.grudgeLedger } : {}
+            }))
+        };
+    }
+
+    /**
+     * #5 Restores a complete saved match snapshot into this GameState instance.
+     */
+    restoreFromSnapshot(snap) {
+        if (!snap || snap.version !== 1 || !Array.isArray(snap.players)) {
+            throw new Error('Invalid or incompatible saved match snapshot.');
+        }
+
+        const mode = snap.boardMode === 'world' ? 'world' : 'classic';
+        this.settingsLocked = false;
+        this.setBoardMode(mode, true);
+
+        const s = snap.settings || {};
+        this.settings = {
+            boardMode: mode,
+            startingMoney: Number(s.startingMoney) || this.boardConfig.defaultStartingMoney,
+            bankHouses: Number(s.bankHouses) ?? this.boardConfig.defaultBankHouses,
+            bankHotels: Number(s.bankHotels) ?? this.boardConfig.defaultBankHotels,
+            freeParkingPotRule: Boolean(s.freeParkingPotRule)
+        };
+        this.settingsLocked = true;
+
+        this.round = Number(snap.round) || 1;
+        this.currentPlayerIndex = Math.max(0, Math.min(snap.players.length - 1, Number(snap.currentPlayerIndex) || 0));
+        this.turnPhase = snap.turnPhase || 'PRE_ROLL';
+        this.turnOrderRollState = null;
+        this.dice = Array.isArray(snap.dice) && snap.dice.length === 2 ? [...snap.dice] : [1, 1];
+        this.doublesCount = Number(snap.doublesCount) || 0;
+        this.extraRollPending = Boolean(snap.extraRollPending);
+        this.bankHousesAvailable = Number(snap.bankHousesAvailable) ?? this.settings.bankHouses;
+        this.bankHotelsAvailable = Number(snap.bankHotelsAvailable) ?? this.settings.bankHotels;
+        this.freeParkingPot = Number(snap.freeParkingPot) || 0;
+        this.pendingTrade = null;
+        this.pendingAuction = null;
+        this.pendingDebt = null;
+        this.pendingNextTurn = snap.pendingNextTurn ? { ...snap.pendingNextTurn } : null;
+
+        const maxTileIdx = Math.max(0, this.tiles.length - 1);
+        this.players = snap.players.map(sp => {
+            const cash = Number(sp.cash) || 0;
+            const p = sp.isAI
+                ? new AIAgent({
+                    id: sp.id,
+                    name: sp.name,
+                    avatar: sp.avatar,
+                    colorHex: sp.colorHex || '#fbbf24',
+                    textClass: sp.textClass,
+                    borderClass: sp.borderClass,
+                    badgeBg: sp.badgeBg,
+                    role: sp.role,
+                    difficulty: sp.difficulty,
+                    difficultyLevel: sp.difficultyLevel,
+                    personaPrompt: sp.personaPrompt,
+                    reserveFloor: sp.reserveFloor,
+                    colorBias: sp.colorBias,
+                    simParams: sp.simParams || {}
+                }, cash)
+                : new HumanPlayer(cash);
+
+            p.pos = Math.max(0, Math.min(maxTileIdx, Number(sp.pos) || 0));
+            p.cash = cash;
+            p.inJail = Boolean(sp.inJail);
+            p.jailTurns = Number(sp.jailTurns) || 0;
+            p.getOutOfJailCards = Number(sp.getOutOfJailCards) || 0;
+            p.bankrupt = Boolean(sp.bankrupt);
+            p.passiveTurnCount = Number(sp.passiveTurnCount) || 0;
+            if (p.isAI) {
+                p.turnsTaken = Number(sp.turnsTaken) || 0;
+                p.netWorthHistory = Array.isArray(sp.netWorthHistory) ? [...sp.netWorthHistory] : [p.cash];
+                p.grudgeLedger = sp.grudgeLedger ? { ...sp.grudgeLedger } : {};
+            }
+            return p;
+        });
+
+        this.ownership = snap.ownership ? JSON.parse(JSON.stringify(snap.ownership)) : {};
+        this.feed = Array.isArray(snap.feed) ? JSON.parse(JSON.stringify(snap.feed)) : [];
+        this.boardTalkHistory = Array.isArray(snap.boardTalkHistory) ? JSON.parse(JSON.stringify(snap.boardTalkHistory)) : [];
+        this.masterLogs = Array.isArray(snap.masterLogs) ? JSON.parse(JSON.stringify(snap.masterLogs)) : [];
+        this.netWorthSnapshots = Array.isArray(snap.netWorthSnapshots) ? JSON.parse(JSON.stringify(snap.netWorthSnapshots)) : [];
+        this.tileRentEarned = snap.tileRentEarned ? JSON.parse(JSON.stringify(snap.tileRentEarned)) : {};
+        this.playerStats = snap.playerStats ? JSON.parse(JSON.stringify(snap.playerStats)) : {};
+        this.ensureTelemetryInitialized();
+        this.recordRoundTelemetry();
     }
 }

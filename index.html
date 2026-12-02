@@ -178,6 +178,9 @@
                         Official Rules)</span>
                 </label>
 
+                <!-- Saved Match Resume Banner (populated dynamically if manual save exists) -->
+                <div id="resume-saved-banner" class="hidden"></div>
+
                 <div class="pt-1 flex items-center justify-end gap-3">
                     <button type="submit"
                         class="gold-cta-btn px-7 py-3 rounded-2xl text-sm font-extrabold tracking-tight">
@@ -278,6 +281,16 @@
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
                         </svg>
+                    </button>
+
+                    <button onclick="window.appOpenPortfolioModal()"
+                        class="px-2.5 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-sky-400/45 text-xs font-semibold text-sky-200 transition">
+                        📊 Portfolio
+                    </button>
+
+                    <button onclick="window.appSaveMatch()"
+                        class="px-2.5 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-emerald-400/45 text-xs font-semibold text-emerald-200 transition">
+                        💾 Save
                     </button>
 
                     <button onclick="window.appOpenRulesModal()"
@@ -564,20 +577,63 @@
         </div>
     </div>
 
+    <!-- Portfolio & Net Worth Telemetry Modal -->
+    <div id="portfolio-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-2xl max-w-2xl w-full p-5 max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-3 shrink-0">
+                <div>
+                    <h2 class="text-base font-extrabold text-sky-300">📊 Portfolio & Match Telemetry</h2>
+                    <p id="portfolio-subtitle" class="text-[11px] text-slate-400">Net worth history, lethal properties & rent cashflow</p>
+                </div>
+                <button onclick="window.appClosePortfolioModal()"
+                    class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">✕</button>
+            </div>
+            <div id="portfolio-modal-body" class="mt-4 overflow-y-auto pr-1 space-y-4 text-xs">
+                <!-- Populated dynamically by UIManager.openPortfolioModal -->
+            </div>
+        </div>
+    </div>
+
     <!-- Game Over Modal -->
     <div id="gameover-modal"
         class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
-        <div class="glass-panel-gold rounded-2xl max-w-md w-full p-6 text-center">
+        <div class="glass-panel-gold rounded-2xl max-w-lg w-full p-6 text-center max-h-[90vh] overflow-y-auto">
             <div
                 class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">
                 🏆</div>
             <h2 id="winner-title" class="text-xl font-extrabold text-white">Victory!</h2>
             <p id="winner-subtitle" class="text-xs text-slate-300 mt-1.5 leading-relaxed"></p>
             <div id="final-standings" class="mt-4 space-y-1.5 text-left"></div>
+            <div id="gameover-awards" class="mt-4 pt-3 border-t border-slate-700/70 text-left space-y-1.5"></div>
             <button onclick="window.appExitToMenu()"
                 class="gold-cta-btn mt-5 w-full py-2.5 rounded-xl text-xs font-extrabold">
                 🚪 Return to Main Menu
             </button>
+        </div>
+    </div>
+
+    <!-- Render-Safe Player-Card Anchored Floating Cash Layer -->
+    <div id="floating-cash-layer" class="fixed inset-0 z-[58] pointer-events-none overflow-hidden"></div>
+
+    <!-- Go To Jail Stage Spotlight & Police Siren Cutscene -->
+    <div id="jail-cutscene-overlay"
+        class="fixed inset-0 z-[70] hidden items-center justify-center jail-cutscene-backdrop p-4 cursor-pointer select-none">
+        <div class="jail-strobe-left"></div>
+        <div class="jail-strobe-right"></div>
+        <div class="jail-spotlight-beam"></div>
+        <div class="jail-spotlight-floor"></div>
+        <div id="jail-cutscene-stage"
+            class="relative z-10 flex flex-col items-center text-center max-w-md w-full px-4">
+            <!-- Populated dynamically by UIManager.showJailCutscene -->
+        </div>
+    </div>
+
+    <!-- 3D Card-Flip Reveal Overlay -->
+    <div id="card-flip-overlay"
+        class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 cursor-pointer select-none">
+        <div id="card-flip-container" class="relative z-10 flex flex-col items-center">
+            <!-- Populated dynamically by UIManager.showCardReveal -->
         </div>
     </div>
 
