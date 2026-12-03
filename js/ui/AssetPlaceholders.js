@@ -11,6 +11,8 @@
  *   assets/ui/logo-tophat.png      (brand logo)
  */
 
+import { buildAnimatedDeedSvg } from './PropertyArtworks.js';
+
 export const CUSTOM_ASSETS = {
     ui: {
         // logo: './assets/ui/logo-tophat.png',
@@ -61,11 +63,11 @@ export function renderPlayerAvatarHtml(player, sizeClass = 'w-10 h-10 text-lg', 
 }
 
 /**
- * Renders the luxury Deed Inspector artwork thumbnail (left column of Deed card).
+ * Renders the luxury Deed Inspector artwork thumbnail (top/center of Deed card).
  * Checks CUSTOM_ASSETS.deeds[tileSlug] -> CUSTOM_ASSETS.deeds[tile.color] -> CUSTOM_ASSETS.deeds[tile.type]
- * and otherwise renders a crisp isometric SVG diorama matching the tile's color & building stage.
+ * and otherwise renders a bespoke animated landmark SVG diorama reactive to houses, hotel, monopoly & mortgage.
  */
-export function renderDeedArtworkHtml(tile, houses = 0, accentHex = '#38bdf8') {
+export function renderDeedArtworkHtml(tile, houses = 0, accentHex = '#38bdf8', options = {}) {
     if (!tile) return '';
     const slug = slugifyTileName(tile.name);
     const customSrc = CUSTOM_ASSETS.deeds?.[slug]
@@ -81,23 +83,39 @@ export function renderDeedArtworkHtml(tile, houses = 0, accentHex = '#38bdf8') {
         `;
     }
 
-    const svgInner = buildDeedPlaceholderSvg(tile, houses, accentHex);
-    const stageBadge = tile.type === 'property'
-        ? (houses === 5 ? 'HOTEL' : houses > 0 ? `${houses}H` : 'LOT')
-        : tile.isAirport
-            ? 'IATA'
-            : tile.type === 'payday'
-                ? '+$200'
-                : tile.type.toUpperCase().slice(0, 6);
+    const mortgaged = Boolean(options.mortgaged);
+    const monopoly = Boolean(options.monopoly);
+    const svgInner = buildAnimatedDeedSvg(tile, houses, accentHex, options)
+        || buildDeedPlaceholderSvg(tile, houses, accentHex);
 
-    const badgeClasses = tile.type === 'payday'
-        ? 'border-emerald-400/50 text-emerald-300'
-        : 'border-amber-400/35 text-amber-300';
+    const stageBadge = mortgaged
+        ? 'MORT'
+        : tile.type === 'property'
+            ? (houses === 5 ? 'HOTEL' : houses > 0 ? `${houses}H` : 'LOT')
+            : tile.isAirport
+                ? (tile.short || 'IATA')
+                : tile.type === 'payday'
+                    ? '+$200'
+                    : tile.type.toUpperCase().slice(0, 6);
+
+    const badgeClasses = mortgaged
+        ? 'border-rose-400/65 text-rose-300'
+        : tile.type === 'payday'
+            ? 'border-emerald-400/50 text-emerald-300'
+            : houses === 5 || monopoly
+                ? 'border-amber-300 text-amber-200'
+                : 'border-amber-400/35 text-amber-300';
+
+    const frameBorder = mortgaged
+        ? 'border-rose-500/55'
+        : (monopoly || houses > 0)
+            ? 'border-amber-400/75 shadow-[0_0_16px_rgba(245,158,11,0.28)]'
+            : 'border-slate-700/80';
 
     return `
-        <div class="w-24 h-24 rounded-xl overflow-hidden border border-slate-700/80 bg-gradient-to-br from-slate-900 via-[#0d182e] to-slate-950 shadow-inner shrink-0 relative flex items-center justify-center" title="Placeholder artwork (drop custom art in assets/deeds/)">
+        <div class="w-24 h-24 rounded-xl overflow-hidden border ${frameBorder} bg-slate-950 shadow-inner shrink-0 relative flex items-center justify-center" title="${tile.name} — Animated Landmark Diorama">
             ${svgInner}
-            <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-950/85 border ${badgeClasses} text-[8px] font-mono font-bold tracking-wide">${stageBadge}</span>
+            <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-950/90 border ${badgeClasses} text-[8px] font-mono font-bold tracking-wide">${stageBadge}</span>
         </div>
     `;
 }
@@ -196,7 +214,6 @@ function buildDeedPlaceholderSvg(tile, houses, accentHex) {
                                         : '🚓';
     return `<div class="text-3xl drop-shadow-lg">${icon}</div>`;
 }
-
 
 /**
  * Normalizes Classic & World Chance/Chest cards into a uniform display descriptor:

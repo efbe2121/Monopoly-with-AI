@@ -402,7 +402,11 @@ export class UIManager {
             const style = COLOR_STYLES[tile.color] || COLOR_STYLES.brown;
             const isHumanOwner = owner?.id === 'human';
             const ringLabel = isWorld ? (tile.ring === 'inner' ? 'Inner Ring' : 'Outer Ring') : '';
-            const artworkHtml = renderDeedArtworkHtml(tile, own?.houses || 0, style.hex);
+            const isMonopoly = Boolean(owner && this.state.hasFullColorSet(owner.id, tile.color) && !this.state.hasAnyMortgagedInGroup(tile.color));
+            const artworkHtml = renderDeedArtworkHtml(tile, own?.houses || 0, style.hex, {
+                mortgaged: Boolean(own?.mortgaged),
+                monopoly: isMonopoly
+            });
 
             container.innerHTML = `
                 <div class="rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950/75 shadow-inner">
@@ -449,7 +453,11 @@ export class UIManager {
             const airportCount = this.state.getRailroadTileIds().length;
             const perAirport = cfg.railroadAdditivePerOwned || 50;
             const maxAirportRent = airportCount * perAirport;
-            const artworkHtml = renderDeedArtworkHtml(tile, 0, isAirport ? '#0284c7' : '#64748b');
+            const ownedCount = owner ? this.state.getOwnedTypeCount(owner.id, 'railroad') : 0;
+            const artworkHtml = renderDeedArtworkHtml(tile, 0, isAirport ? '#0284c7' : '#64748b', {
+                mortgaged: Boolean(own?.mortgaged),
+                ownedCount
+            });
             const rentLine = cfg.railroadRentMode === 'additive'
                 ? `<div class="flex justify-between gap-1"><span class="text-slate-400">Rent:</span><span class="font-mono text-amber-300 font-semibold">$${perAirport}×owned ($${perAirport}→$${maxAirportRent})</span></div>`
                 : `<div class="flex justify-between gap-1"><span class="text-slate-400">1–4 Owned:</span><span class="font-mono text-amber-300">$25/$50/$100/$200</span></div>`;
@@ -478,7 +486,11 @@ export class UIManager {
             `;
         } else if (tile.type === 'utility') {
             const mults = cfg.utilityMultipliers || [4, 10];
-            const artworkHtml = renderDeedArtworkHtml(tile, 0, '#0d9488');
+            const ownedCount = owner ? this.state.getOwnedTypeCount(owner.id, 'utility') : 0;
+            const artworkHtml = renderDeedArtworkHtml(tile, 0, '#0d9488', {
+                mortgaged: Boolean(own?.mortgaged),
+                ownedCount
+            });
             container.innerHTML = `
                 <div class="rounded-xl overflow-hidden border border-teal-700/70 bg-slate-950/75 shadow-inner">
                     <div class="tile-color-bar px-3 py-2 bg-teal-700 text-white flex items-center justify-between">
@@ -571,11 +583,10 @@ export class UIManager {
 
             return `
                 <button type="button" onclick="window.appInspectTile(${sib.id})"
-                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border text-left transition ${
-                        isCurrent
-                            ? 'border-amber-400/80 bg-slate-800/95'
-                            : 'border-slate-800 bg-slate-900/75 hover:border-slate-600'
-                    }">
+                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border text-left transition ${isCurrent
+                    ? 'border-amber-400/80 bg-slate-800/95'
+                    : 'border-slate-800 bg-slate-900/75 hover:border-slate-600'
+                }">
                     <span class="text-[10px] font-semibold ${isCurrent ? 'text-amber-200' : 'text-slate-200'} truncate">
                         ${sib.flag ? `${sib.flag} ` : ''}${this.boardRenderer.escapeHtml(sib.short || sib.name)}
                     </span>
@@ -1230,11 +1241,10 @@ export class UIManager {
         const isPositive = amt > 0;
         const absText = `${isPositive ? '+' : '-'}$${Math.abs(amt)}`;
         const badge = document.createElement('div');
-        badge.className = `cash-float-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-mono font-black shadow-xl backdrop-blur-sm ${
-            isPositive
+        badge.className = `cash-float-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-mono font-black shadow-xl backdrop-blur-sm ${isPositive
                 ? 'bg-emerald-950/95 border-emerald-400/80 text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.45)]'
                 : 'bg-rose-950/95 border-rose-400/80 text-rose-300 shadow-[0_0_14px_rgba(244,63,94,0.45)]'
-        }`;
+            }`;
 
         const xOffset = (seq - 1.5) * 10;
         const yOffset = seq * 12;
